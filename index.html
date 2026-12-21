@@ -140,6 +140,10 @@ table.pt th{background:#0e1113;font-family:var(--pix);font-size:11px}
 .chip{border:1px solid #3a3f44;border-radius:6px;background:#0e1113;color:inherit;padding:6px 10px;cursor:pointer;font:inherit;font-size:13px}
 .chip:hover{border-color:var(--acc)}
 .chip.sel{border-color:var(--acc);background:#1f2a33;color:var(--acc)}
+table.logt{border-collapse:collapse;margin:12px 0;width:100%;font-size:13px}
+table.logt th,table.logt td{border:1px solid #2a2f34;padding:5px 10px;text-align:left}
+table.logt th{background:#0e1113;font-family:var(--pix);font-size:11px}
+table.logt tr:hover td{background:#171c20}
 .hero{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px;align-items:end}
 .hero h1{font:400 clamp(26px,4vw,44px)/1.1 var(--pixel);margin:0 0 12px;letter-spacing:.02em}
 .hero p{color:var(--mut);margin:0;max-width:62ch}
@@ -228,6 +232,9 @@ table.pt th{background:#0e1113;font-family:var(--pix);font-size:11px}
     </div>
     <div class="view redesv" id="v-redes" hidden>
       <div id="rdHome"></div>
+    </div>
+    <div class="view examv" id="v-siem" hidden>
+      <div id="smWrap"></div>
     </div>
   </section>
 
@@ -1368,6 +1375,7 @@ const APPS = [
   {id:"py", ic:"py", c:"#ffd43b", n:"Python", r:"A linguagem nº 1 em segurança: automatiza análises e cria as próprias ferramentas."},
   {id:"sh", ic:"$_", c:"#4ade80", n:"Terminal Linux", r:"Bash: a maioria dos servidores e das ferramentas de segurança roda em Linux."},
   {id:"redes", ic:"◉", c:"#38bdf8", n:"Redes", r:"A base de tudo: IP, portas, protocolos, DNS e firewall — com um desafio de identificar aparelhos pelas portas, como num scan real."},
+  {id:"siem", ic:"≋", c:"#a78bfa", n:"Central de Logs", r:"O trabalho do analista SOC: juntar logs de várias fontes, filtrar no meio do ruído e caçar o ataque. Investigação real com correção."},
   {id:"prova", ic:"✓", c:"#f472b6", n:"Provas", r:"Teste seu conhecimento SEM nenhuma ajuda — múltipla escolha, com nota e correção no fim. É aqui que você descobre o que realmente sabe."},
   {id:"pk", ic:"≋", c:"#c084fc", n:"Analisador de pacotes", r:"No estilo do Wireshark: ler o tráfego da rede pacote por pacote e achar o que é suspeito."},
   {id:"lg", ic:"▤", c:"#f97316", n:"Central de logs", r:"No estilo de um SIEM (Splunk, Wazuh): onde o SOC investiga alertas e reconstrói um ataque."},
@@ -1379,7 +1387,7 @@ function renderHome() {
   const tot = {}, dn = {};
   Object.entries(MISSIONS).forEach(([k, m]) => { tot[m.tab] = (tot[m.tab] || 0) + m.goals.length; dn[m.tab] = (dn[m.tab] || 0) + (S.done[k] || []).filter(Boolean).length; });
   $("#apps").innerHTML = APPS.map(a => { const on = !!$("#v-" + a.id); const t = tot[a.id] || 0, d = dn[a.id] || 0;
-    const ft = a.id === "prova" ? `<span class="selo on">Disponível</span><span style="font-size:12px;color:var(--mut)">${Object.keys(EXAMS).length} provas</span>` : a.id === "redes" ? `<span class="selo on">Disponível</span><span style="font-size:12px;color:var(--mut)">conceitos + desafio</span>` : on ? `<span class="selo on">Disponível</span><span class="bar2" title="${d}/${t} objetivos"><i style="width:${t ? d / t * 100 : 0}%"></i></span>` : '<span class="selo">Em construção</span>';
+    const ft = a.id === "prova" ? `<span class="selo on">Disponível</span><span style="font-size:12px;color:var(--mut)">${Object.keys(EXAMS).length} provas</span>` : a.id === "redes" ? `<span class="selo on">Disponível</span><span style="font-size:12px;color:var(--mut)">conceitos + desafio</span>` : a.id === "siem" ? `<span class="selo on">Disponível</span><span style="font-size:12px;color:var(--mut)">investigação real</span>` : on ? `<span class="selo on">Disponível</span><span class="bar2" title="${d}/${t} objetivos"><i style="width:${t ? d / t * 100 : 0}%"></i></span>` : '<span class="selo">Em construção</span>';
     return `<button class="app" type="button" data-app="${a.id}" ${on ? "" : "disabled"}><span class="ic" style="color:${a.c};border-color:${a.c}55">${esc(a.ic)}</span><span class="nm">${esc(a.n)}</span><span class="re">${esc(a.r)}</span><span class="ft">${ft}</span></button>`; }).join("");
   $("#trail").innerHTML = TRAIL.map(t => `<div class="pcard"><small>${esc(t[0])}</small><h3>${esc(t[1])}</h3><p>${esc(t[2])}</p></div>`).join("");
   $("#tools").innerHTML = TOOLS.map(t => `<div class="tool"><b>${esc(t[0])}</b><span>${esc(t[1])}</span><em>${esc(t[2])}</em></div>`).join("");
@@ -1398,10 +1406,11 @@ function setView(v) {
   document.querySelectorAll(".tab").forEach(t => t.setAttribute("aria-selected", t.dataset.v === v));
   document.querySelectorAll(".work > .view").forEach(x => x.hidden = x.id !== "v-" + v);
   document.body.classList.toggle("home", v === "home");
-  document.body.classList.toggle("exam", v === "prova" || v === "redes");
+  document.body.classList.toggle("exam", v === "prova" || v === "redes" || v === "siem");
   if (v === "home") { renderHome(); window.scrollTo(0, 0); return; }
   if (v === "prova") { renderExamHome(); window.scrollTo(0, 0); return; }
   if (v === "redes") { renderRedesHome(); window.scrollTo(0, 0); return; }
+  if (v === "siem") { renderSiemHome(); window.scrollTo(0, 0); return; }
   if (MISSIONS[S.mission].tab !== v) { S.mission = Object.keys(MISSIONS).find(k => MISSIONS[k].tab === v); renderMission(); }
   if (v === "ps") { psIn.focus(); liveTranslate(psIn.value); } else if (v === "sh") { $("#shIn").focus(); shLive(); } else { src.focus(); pyLive(); if (!py && !loading) loadPy().catch(() => {}); }
 }
@@ -2111,6 +2120,73 @@ $("#v-redes").addEventListener("click", e => {
   if (chip) { scanAns[+chip.dataset.dev] = chip.dataset.type; renderScan(); return; }
   if (e.target.id === "rdCheck") { scoreScan(); return; }
   if (e.target.id === "rdRetry") { scanAns = {}; renderScan(); $("#rdResult").innerHTML = ""; return; }
+});
+
+/* ============ Central de Logs (SIEM) ============ */
+const SIEMLOGS = [
+  { t: "02:10", s: "SSH", ip: "198.51.100.4", sev: "info", m: "Failed password for carlos (1ª tentativa)" },
+  { t: "02:11", s: "Web", ip: "192.0.2.50", sev: "info", m: "GET /index.html 200" },
+  { t: "02:12", s: "SSH", ip: "203.0.113.77", sev: "low", m: "Failed password for admin" },
+  { t: "02:12", s: "SSH", ip: "203.0.113.77", sev: "low", m: "Failed password for admin" },
+  { t: "02:12", s: "Firewall", ip: "203.0.113.77", sev: "info", m: "ALLOW tcp porta 22 (SSH)" },
+  { t: "02:13", s: "SSH", ip: "203.0.113.77", sev: "low", m: "Failed password for admin" },
+  { t: "02:13", s: "SSH", ip: "203.0.113.77", sev: "low", m: "Failed password for root" },
+  { t: "02:13", s: "SSH", ip: "203.0.113.77", sev: "low", m: "Failed password for admin" },
+  { t: "02:14", s: "Web", ip: "192.0.2.51", sev: "info", m: "GET /produtos 200" },
+  { t: "02:14", s: "SSH", ip: "203.0.113.77", sev: "low", m: "Failed password for admin" },
+  { t: "02:14", s: "SSH", ip: "203.0.113.77", sev: "low", m: "Failed password for admin" },
+  { t: "02:15", s: "SSH", ip: "203.0.113.77", sev: "high", m: "Accepted password for admin — LOGIN ACEITO" },
+  { t: "02:15", s: "Firewall", ip: "203.0.113.77", sev: "info", m: "ALLOW tcp porta 22 (SSH)" },
+  { t: "02:16", s: "SSH", ip: "203.0.113.77", sev: "high", m: "Comando executado: sudo useradd backdoor" },
+  { t: "02:16", s: "Web", ip: "192.0.2.52", sev: "info", m: "GET /contato 200" },
+  { t: "02:17", s: "Firewall", ip: "10.0.0.5", sev: "info", m: "ALLOW tcp porta 443 (HTTPS)" },
+  { t: "02:18", s: "SSH", ip: "198.51.100.4", sev: "info", m: "Accepted password for carlos (login normal)" },
+  { t: "02:19", s: "Web", ip: "203.0.113.77", sev: "high", m: "GET /admin 200 — atacante navegando no painel" }
+];
+const SIEMQ = [
+  { q: "Qual IP está por trás do ataque de força bruta?", o: ["203.0.113.77", "198.51.100.4", "192.0.2.50", "10.0.0.5"], a: 0, e: "São 7 'Failed password' seguidos do mesmo IP (203.0.113.77), quase todos contra a conta admin — a assinatura clássica de força bruta. Filtre por esse IP e veja a sequência." },
+  { q: "Qual serviço (porta) o atacante atacou?", o: ["SSH (porta 22)", "HTTPS (porta 443)", "HTTP (porta 80)", "DNS (porta 53)"], a: 0, e: "As falhas de senha são do SSH, e o firewall confirma conexões do atacante na porta 22. O 443 que aparece é de outro IP, legítimo." },
+  { q: "O ataque teve SUCESSO? Qual evento prova isso?", o: ["Sim — há um 'Accepted password' do mesmo IP às 02:15", "Não, só aparecem falhas", "Não dá para saber pelos logs", "Sim, mas partiu de outro IP"], a: 0, e: "Depois de 7 falhas, às 02:15 aparece 'Accepted password for admin' do MESMO IP. Falha→falha→...→aceito do mesmo IP = invasão bem-sucedida." },
+  { q: "Qual conta foi comprometida?", o: ["admin", "root", "carlos", "backdoor"], a: 0, e: "O 'Accepted password' bem-sucedido foi para a conta admin. (carlos logou também, mas de um IP legítimo e sem força bruta antes.)" },
+  { q: "O que o atacante fez DEPOIS de entrar?", o: ["Criou um usuário escondido (sudo useradd backdoor)", "Apenas saiu", "Nada de diferente", "Reiniciou o servidor"], a: 0, e: "Logo após o login, ele rodou 'useradd backdoor': criou uma conta própria pra garantir acesso futuro. Isso se chama persistência — e eleva o incidente para crítico." },
+  { q: "Qual REGRA DE DETECÇÃO pegaria esse ataque mais cedo?", o: ["Alertar quando o mesmo IP tiver 5+ 'Failed password' em poucos minutos", "Alertar a cada acesso normal à web", "Alertar quando alguém usar HTTPS", "Alertar quando o firewall permitir a porta 443"], a: 0, e: "Detecção de força bruta = contar falhas por IP numa janela de tempo. Essa regra dispararia já na 5ª falha, ANTES do login ser aceito — dando tempo de bloquear o IP." }
+];
+
+let siemFilter = "", siemAns = {}, siemMode = "logs";
+function sevTag(sev) { const c = sev === "high" ? "var(--bad)" : sev === "low" ? "#ffd43b" : "var(--mut)"; const n = sev === "high" ? "ALTA" : sev === "low" ? "baixa" : "info"; return `<span style="color:${c};font-size:11px;font-family:var(--pix)">${n}</span>`; }
+function renderSiem() {
+  const rows = SIEMLOGS.filter(l => !siemFilter || l.ip.includes(siemFilter) || l.s.toLowerCase().includes(siemFilter.toLowerCase()) || l.m.toLowerCase().includes(siemFilter.toLowerCase()));
+  $("#smWrap").innerHTML = `<div class="sec"><h2>Central de Logs <small>SIEM</small></h2>
+  <p class="intro">Um SIEM junta logs de várias fontes num lugar só, pra você caçar o ataque no meio do ruído. Abaixo estão os eventos da madrugada de um servidor. Filtre, investigue e descubra o que aconteceu.</p>
+  <div class="exbar"><input id="smFilter" placeholder="Filtrar por IP, fonte ou texto…" value="${esc(siemFilter)}" style="flex:1;min-width:180px;padding:9px 12px;background:#0e1113;border:1px solid #3a3f44;border-radius:8px;color:inherit;font:inherit">
+  <span style="color:var(--mut);font-size:12px">${rows.length} de ${SIEMLOGS.length} eventos</span></div>
+  <table class="logt"><tr><th>Hora</th><th>Fonte</th><th>IP</th><th>Evento</th><th>Sev.</th></tr>
+  ${rows.map(l => `<tr><td>${l.t}</td><td>${l.s}</td><td>${esc(l.ip)}</td><td>${esc(l.m)}</td><td>${sevTag(l.sev)}</td></tr>`).join("")}</table>
+  <div class="exbar" style="margin-top:14px"><button class="btn" type="button" id="smInvest">▶ Iniciar investigação (6 perguntas)</button></div>
+  <div id="smInv"></div></div>`;
+}
+function renderSiemInv() {
+  $("#smInv").innerHTML = `<div style="margin-top:18px">${SIEMQ.map((q, i) => `<div class="item"><div style="margin-bottom:6px"><b>${i + 1}. ${esc(q.q)}</b></div>
+    <div class="exbar" style="gap:6px">${q.o.map((o, j) => `<button class="chip${siemAns[i] === j ? " sel" : ""}" type="button" data-q="${i}" data-opt="${j}">${esc(o)}</button>`).join("")}</div></div>`).join("")}
+    <div class="exbar" style="margin-top:12px"><button class="btn" type="button" id="smCheck">Corrigir investigação</button></div>
+    <div id="smRes"></div></div>`;
+}
+function scoreSiem() {
+  let c = 0;
+  const rows = SIEMQ.map((q, i) => { const g = siemAns[i], ok = g === q.a; if (ok) c++; return `<div class="item"><div>${ok ? '<span class="ok">✔</span>' : '<span class="bad">✘</span>'} <b>${esc(q.q)}</b></div><div style="margin-top:4px">Certa: <span class="ok">${esc(q.o[q.a])}</span>${!ok ? ` · Você: <span class="bad">${g != null ? esc(q.o[g]) : "(em branco)"}</span>` : ""}</div><div style="margin-top:4px;color:var(--mut)">${esc(q.e)}</div></div>`; }).join("");
+  const pct = Math.round(c / SIEMQ.length * 100);
+  $("#smRes").innerHTML = `<div style="margin-top:14px"><p style="font-size:22px;font-family:var(--pix)">${c}/${SIEMQ.length} · ${pct}% ${pct >= 70 ? '<span class="ok">— investigação sólida!</span>' : '<span class="bad">— releia os logs</span>'}</p>${rows}
+  <div class="exbar" style="margin-top:12px"><button class="btn" type="button" id="smRetry">Refazer</button></div></div>`;
+  S.siemBest = Math.max(S.siemBest || 0, pct); save();
+  window.scrollTo(0, document.body.scrollHeight);
+}
+function renderSiemHome() { siemFilter = ""; siemAns = {}; renderSiem(); }
+$("#v-siem").addEventListener("input", e => { if (e.target.id === "smFilter") { siemFilter = e.target.value; const pos = e.target.selectionStart; renderSiem(); const f = $("#smFilter"); if (f) { f.focus(); try { f.setSelectionRange(pos, pos); } catch (x) {} } } });
+$("#v-siem").addEventListener("click", e => {
+  if (e.target.id === "smInvest") { renderSiemInv(); return; }
+  const chip = e.target.closest(".chip"); if (chip) { siemAns[+chip.dataset.q] = +chip.dataset.opt; renderSiemInv(); return; }
+  if (e.target.id === "smCheck") { scoreSiem(); return; }
+  if (e.target.id === "smRetry") { siemAns = {}; renderSiemInv(); return; }
 });
 
 setView("home");
