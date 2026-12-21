@@ -239,6 +239,12 @@ table.logt tr:hover td{background:#171c20}
     <div class="view examv" id="v-crack" hidden>
       <div id="crWrap"></div>
     </div>
+    <div class="view" id="v-pentest" hidden>
+      <div class="win">
+        <div class="winbar"><span class="ico" style="background:#1a1a1a;color:#4ade80">#_</span><span>root@kali: ~</span><span class="sp"></span><span class="wb"><span>&mdash;</span><span>&#9744;</span><span>&#10005;</span></span></div>
+        <div class="ps lx" id="pt"><pre id="ptOut"></pre><div class="line"><span class="pr" id="ptPrompt">root@kali:~#</span><input id="ptIn" autocomplete="off" spellcheck="false" aria-label="Terminal de pentest"></div></div>
+      </div>
+    </div>
   </section>
 
   <aside>
@@ -1380,6 +1386,7 @@ const APPS = [
   {id:"redes", ic:"◉", c:"#38bdf8", n:"Redes", r:"A base de tudo: IP, portas, protocolos, DNS e firewall — com um desafio de identificar aparelhos pelas portas, como num scan real."},
   {id:"siem", ic:"≋", c:"#a78bfa", n:"Central de Logs", r:"O trabalho do analista SOC: juntar logs de várias fontes, filtrar no meio do ruído e caçar o ataque. Investigação real com correção."},
   {id:"crack", ic:"#", c:"#fb7185", n:"Quebra de Senhas", r:"Ataque um banco de hashes vazado: dicionário, força bruta, rainbow tables e salting — com SHA-256 de verdade. Atacar pra entender como defender."},
+  {id:"pentest", ic:">_", c:"#4ade80", n:"Terminal de Pentest", r:"As ferramentas de verdade por linha de comando: nmap, hashcat, john, hydra, tcpdump. O lab inteiro no terminal, como um profissional usa."},
   {id:"prova", ic:"✓", c:"#f472b6", n:"Provas", r:"Teste seu conhecimento SEM nenhuma ajuda — múltipla escolha, com nota e correção no fim. É aqui que você descobre o que realmente sabe."},
   {id:"pk", ic:"≋", c:"#c084fc", n:"Analisador de pacotes", r:"No estilo do Wireshark: ler o tráfego da rede pacote por pacote e achar o que é suspeito."},
   {id:"lg", ic:"▤", c:"#f97316", n:"Central de logs", r:"No estilo de um SIEM (Splunk, Wazuh): onde o SOC investiga alertas e reconstrói um ataque."},
@@ -1391,7 +1398,7 @@ function renderHome() {
   const tot = {}, dn = {};
   Object.entries(MISSIONS).forEach(([k, m]) => { tot[m.tab] = (tot[m.tab] || 0) + m.goals.length; dn[m.tab] = (dn[m.tab] || 0) + (S.done[k] || []).filter(Boolean).length; });
   $("#apps").innerHTML = APPS.map(a => { const on = !!$("#v-" + a.id); const t = tot[a.id] || 0, d = dn[a.id] || 0;
-    const ft = a.id === "prova" ? `<span class="selo on">Disponível</span><span style="font-size:12px;color:var(--mut)">${Object.keys(EXAMS).length} provas</span>` : a.id === "redes" ? `<span class="selo on">Disponível</span><span style="font-size:12px;color:var(--mut)">conceitos + desafio</span>` : a.id === "siem" ? `<span class="selo on">Disponível</span><span style="font-size:12px;color:var(--mut)">investigação real</span>` : a.id === "crack" ? `<span class="selo on">Disponível</span><span style="font-size:12px;color:var(--mut)">SHA-256 real</span>` : on ? `<span class="selo on">Disponível</span><span class="bar2" title="${d}/${t} objetivos"><i style="width:${t ? d / t * 100 : 0}%"></i></span>` : '<span class="selo">Em construção</span>';
+    const ft = a.id === "prova" ? `<span class="selo on">Disponível</span><span style="font-size:12px;color:var(--mut)">${Object.keys(EXAMS).length} provas</span>` : a.id === "redes" ? `<span class="selo on">Disponível</span><span style="font-size:12px;color:var(--mut)">conceitos + desafio</span>` : a.id === "siem" ? `<span class="selo on">Disponível</span><span style="font-size:12px;color:var(--mut)">investigação real</span>` : a.id === "crack" ? `<span class="selo on">Disponível</span><span style="font-size:12px;color:var(--mut)">SHA-256 real</span>` : a.id === "pentest" ? `<span class="selo on">Disponível</span><span style="font-size:12px;color:var(--mut)">nmap · hashcat · tcpdump</span>` : on ? `<span class="selo on">Disponível</span><span class="bar2" title="${d}/${t} objetivos"><i style="width:${t ? d / t * 100 : 0}%"></i></span>` : '<span class="selo">Em construção</span>';
     return `<button class="app" type="button" data-app="${a.id}" ${on ? "" : "disabled"}><span class="ic" style="color:${a.c};border-color:${a.c}55">${esc(a.ic)}</span><span class="nm">${esc(a.n)}</span><span class="re">${esc(a.r)}</span><span class="ft">${ft}</span></button>`; }).join("");
   $("#trail").innerHTML = TRAIL.map(t => `<div class="pcard"><small>${esc(t[0])}</small><h3>${esc(t[1])}</h3><p>${esc(t[2])}</p></div>`).join("");
   $("#tools").innerHTML = TOOLS.map(t => `<div class="tool"><b>${esc(t[0])}</b><span>${esc(t[1])}</span><em>${esc(t[2])}</em></div>`).join("");
@@ -1410,12 +1417,13 @@ function setView(v) {
   document.querySelectorAll(".tab").forEach(t => t.setAttribute("aria-selected", t.dataset.v === v));
   document.querySelectorAll(".work > .view").forEach(x => x.hidden = x.id !== "v-" + v);
   document.body.classList.toggle("home", v === "home");
-  document.body.classList.toggle("exam", v === "prova" || v === "redes" || v === "siem" || v === "crack");
+  document.body.classList.toggle("exam", v === "prova" || v === "redes" || v === "siem" || v === "crack" || v === "pentest");
   if (v === "home") { renderHome(); window.scrollTo(0, 0); return; }
   if (v === "prova") { renderExamHome(); window.scrollTo(0, 0); return; }
   if (v === "redes") { renderRedesHome(); window.scrollTo(0, 0); return; }
   if (v === "siem") { renderSiemHome(); window.scrollTo(0, 0); return; }
   if (v === "crack") { renderCrackHome(); window.scrollTo(0, 0); return; }
+  if (v === "pentest") { renderPentestHome(); window.scrollTo(0, 0); return; }
   if (MISSIONS[S.mission].tab !== v) { S.mission = Object.keys(MISSIONS).find(k => MISSIONS[k].tab === v); renderMission(); }
   if (v === "ps") { psIn.focus(); liveTranslate(psIn.value); } else if (v === "sh") { $("#shIn").focus(); shLive(); } else { src.focus(); pyLive(); if (!py && !loading) loadPy().catch(() => {}); }
 }
@@ -2294,6 +2302,109 @@ $("#v-crack").addEventListener("click", e => {
   }
   if (e.target.id === "crSalt") { saltOn = !saltOn; renderCrack(); return; }
 });
+
+/* ============ Terminal de Pentest (estilo Kali) ============ */
+const PT_SERV = { 20: "ftp", 21: "ftp", 22: "ssh", 23: "telnet", 25: "smtp", 53: "domain", 80: "http", 110: "pop3", 135: "msrpc", 139: "netbios-ssn", 143: "imap", 443: "https", 445: "microsoft-ds", 554: "rtsp", 631: "ipp", 2049: "nfs", 3306: "mysql", 3389: "ms-wbt-server", 9100: "jetdirect" };
+let ptHist = [], ptHi = -1;
+const ptOutEl = () => $("#ptOut");
+function ptPrint(html) { ptOutEl().insertAdjacentHTML("beforeend", html); }
+function ptEsc(s) { return esc(s); }
+const PT_BANNER = `<span class="u">┌──(root㉿kali)-[~]
+└─ Terminal de Pentest — Lab Ciber</span>
+As ferramentas aqui imitam as de verdade (dados fictícios, uso ético).
+Digite <b>help</b> para ver os comandos. Sugestão: comece com <b>ls</b> e <b>nmap 192.168.1.0/24</b>.
+
+`;
+function renderPentestHome() { ptOutEl().innerHTML = PT_BANNER; $("#ptIn").focus(); }
+
+function ptNmap(arg) {
+  const all = !arg || arg.includes("/") || arg.endsWith(".0") || arg === "192.168.1.0/24";
+  let targets = NETDEV;
+  if (!all) { targets = NETDEV.filter(d => d.ip === arg.trim()); if (!targets.length) return `Nmap scan report: host ${ptEsc(arg)} parece estar down (0 hosts up).\nDica: os alvos deste lab estão na faixa 192.168.1.x — tente <b>nmap 192.168.1.0/24</b>.`; }
+  let out = `Starting Nmap 7.94 ( https://nmap.org )\n`;
+  out += targets.map(d => {
+    const ports = d.ports.slice().sort((a, b) => a - b).map(p => `${(p + "/tcp").padEnd(9)}open  ${PT_SERV[p] || "unknown"}`).join("\n");
+    return `\nNmap scan report for ${d.ip}\nHost is up (0.0012s latency).\nPORT      STATE SERVICE\n${ports}`;
+  }).join("\n");
+  out += `\n\nNmap done: ${targets.length} IP address(es) scanned.`;
+  return out;
+}
+function ptCrackRun(style) {
+  const res = CRACK_ACCOUNTS.map(a => ({ a, pw: WORDLIST.find(w => sha256(w) === a.hash) || null }));
+  const rec = res.filter(r => r.pw).length;
+  if (style === "john") {
+    const lines = res.filter(r => r.pw).map(r => `${r.pw.padEnd(16)}(${r.a.u})`).join("\n");
+    return `Loaded ${CRACK_ACCOUNTS.length} password hashes (Raw-SHA256)\nPress 'q' or Ctrl-C to abort\n${lines}\n${rec}g ${CRACK_ACCOUNTS.length - rec} left. Use "--show" to display all cracked.`;
+  }
+  const lines = res.filter(r => r.pw).map(r => `${r.a.hash}:${r.pw}`).join("\n");
+  return `hashcat (v6.2) starting...\nHash.Mode........: 1400 (SHA2-256)\nDictionary.......: rockyou.txt\n\n${lines}\n\nRecovered........: ${rec}/${CRACK_ACCOUNTS.length} hashes\nStatus...........: ${rec === CRACK_ACCOUNTS.length ? "Cracked" : "Exhausted"}\n<span class="u">Obs.: ${CRACK_ACCOUNTS.length - rec} hash não caiu — senha forte, fora da wordlist.</span>`;
+}
+const PT_PCAP = `tcpdump: listening on eth0, link-type EN10MB (Ethernet)
+<span class="u">-- Pacote 1 (HTTP, porta 80 — SEM criptografia) --</span>
+192.168.1.20 -> 203.0.113.9  POST /login HTTP/1.1
+    Content-Type: application/x-www-form-urlencoded
+    <span class="e">usuario=bruno&senha=senha123</span>   <-- senha CAPTURADA em texto puro!
+<span class="u">-- Pacote 2 (HTTPS, porta 443 — TLS) --</span>
+192.168.1.21 -> 203.0.113.9  TLSv1.3 Application Data
+    <span class="ok">(conteúdo criptografado — 0x9af3b2... ilegível)</span>  <-- nada a capturar.
+
+Lição: em HTTP a senha trafega aberta e qualquer um na rede intercepta.
+Em HTTPS/TLS, mesmo capturando o pacote, o conteúdo está cifrado.`;
+
+function ptExec(line) {
+  const cmd = line.trim();
+  ptPrint(`<span class="pr">root@kali:~#</span> ${ptEsc(line)}\n`);
+  if (cmd) { ptHist.push(cmd); ptHi = -1; }
+  const [c, ...rest] = cmd.split(/\s+/); const arg = rest.join(" ");
+  let out = "";
+  switch ((c || "").toLowerCase()) {
+    case "": break;
+    case "help": out = `Comandos disponíveis:
+  <b>ls</b>                      lista os arquivos
+  <b>cat</b> &lt;arquivo&gt;          mostra um arquivo (hashes.txt, rockyou.txt, alvos.txt)
+  <b>nmap</b> &lt;ip|faixa&gt;        escaneia portas abertas (ex.: nmap 192.168.1.0/24)
+  <b>hashcat</b> hashes.txt      quebra hashes por dicionário
+  <b>john</b> hashes.txt         idem (John the Ripper)
+  <b>hydra</b> ...               força bruta de login (demo)
+  <b>tcpdump</b>                 captura pacotes da rede (intercepta HTTP)
+  <b>sha256sum</b> &lt;texto&gt;      calcula o hash SHA-256 de um texto
+  <b>whoami</b>, <b>clear</b></br>Tudo é simulado e para uso ético — só na sua própria rede/lab.`;
+      break;
+    case "ls": out = `alvos.txt  captura.pcap  hashes.txt  rockyou.txt`; break;
+    case "whoami": out = `root`; break;
+    case "clear": ptOutEl().innerHTML = ""; return;
+    case "cat":
+      if (/hashes\.txt/.test(arg)) out = CRACK_ACCOUNTS.map(a => `${a.u}:${a.hash}`).join("\n");
+      else if (/rockyou\.txt/.test(arg)) out = WORDLIST.join("\n") + `\n... (wordlist com ${WORDLIST.length} senhas comuns)`;
+      else if (/alvos\.txt/.test(arg)) out = NETDEV.map(d => `${d.ip}`).join("\n");
+      else if (!arg) out = `cat: falta o nome do arquivo. Ex.: cat hashes.txt`;
+      else out = `cat: ${ptEsc(arg)}: arquivo não encontrado (tente 'ls')`;
+      break;
+    case "nmap": out = ptNmap(arg); break;
+    case "hashcat": out = ptCrackRun("hashcat"); break;
+    case "john": out = ptCrackRun("john"); break;
+    case "hydra": out = `Hydra v9.5 (demo) iniciando...\n[DATA] atacando ssh://192.168.1.20:22\n[ATTEMPT] login "admin" - pass "123456"\n[ATTEMPT] login "admin" - pass "senha"\n<span class="e">[22][ssh] host: 192.168.1.20   login: admin   password: admin</span>\n1 of 1 target successfully completed.\n<span class="u">Obs.: só funcionou porque a senha era fraca. Senha forte = inviável.</span>`; break;
+    case "tcpdump": case "tshark": out = PT_PCAP; break;
+    case "sha256sum":
+      if (!arg) out = `uso: sha256sum &lt;texto&gt;`;
+      else out = `${sha256(arg)}  (${ptEsc(arg)})`;
+      break;
+    default:
+      out = `${ptEsc(c)}: comando não encontrado. Digite 'help' para ver os comandos.`;
+  }
+  if (out) ptPrint(out + "\n\n");
+  ptOutEl().scrollTop = ptOutEl().scrollHeight;
+  $("#pt").scrollTop = $("#pt").scrollHeight;
+}
+(function () {
+  const ptIn = $("#ptIn");
+  ptIn.addEventListener("keydown", e => {
+    if (e.key === "Enter") { const v = ptIn.value; ptIn.value = ""; ptExec(v); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); if (!ptHist.length) return; ptHi = ptHi < 0 ? ptHist.length - 1 : Math.max(0, ptHi - 1); ptIn.value = ptHist[ptHi]; }
+    else if (e.key === "ArrowDown") { e.preventDefault(); if (ptHi < 0) return; ptHi++; if (ptHi >= ptHist.length) { ptHi = -1; ptIn.value = ""; } else ptIn.value = ptHist[ptHi]; }
+  });
+  $("#pt").addEventListener("click", () => { if (!getSelection().toString()) ptIn.focus(); });
+})();
 
 setView("home");
 }
