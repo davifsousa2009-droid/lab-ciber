@@ -144,6 +144,12 @@ table.logt{border-collapse:collapse;margin:12px 0;width:100%;font-size:13px}
 table.logt th,table.logt td{border:1px solid #2a2f34;padding:5px 10px;text-align:left}
 table.logt th{background:#0e1113;font-family:var(--pix);font-size:11px}
 table.logt tr:hover td{background:#171c20}
+.ptm{border:1px solid #2a3f2a;border-radius:8px;background:#0f140f;padding:12px 14px;margin-bottom:10px}
+.ptm #ptSel{background:#0e1113;border:1px solid #3a3f44;border-radius:6px;color:inherit;font:inherit;padding:4px 8px}
+.ptgoals{list-style:none;margin:0;padding:0}
+.ptgoals li{padding:4px 0;color:#9fb0bd}
+.ptgoals li.done{color:var(--ok)}
+.ptgoals .hint{margin:4px 0 6px 20px;color:#ffd43b;font-size:13px}
 .hero{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px;align-items:end}
 .hero h1{font:400 clamp(26px,4vw,44px)/1.1 var(--pixel);margin:0 0 12px;letter-spacing:.02em}
 .hero p{color:var(--mut);margin:0;max-width:62ch}
@@ -242,6 +248,7 @@ table.logt tr:hover td{background:#171c20}
       <div id="crWrap"></div>
     </div>
     <div class="view" id="v-pentest" hidden>
+      <div id="ptMission"></div>
       <div class="win">
         <div class="winbar"><span class="ico" style="background:#1a1a1a;color:#4ade80">#_</span><span>root@kali: ~</span><span class="sp"></span><span class="wb"><span>&mdash;</span><span>&#9744;</span><span>&#10005;</span></span></div>
         <div class="ps lx" id="pt"><pre id="ptOut"></pre><div class="line"><span class="pr" id="ptPrompt">root@kali:~#</span><input id="ptIn" autocomplete="off" spellcheck="false" aria-label="Terminal de pentest"></div></div>
@@ -2316,7 +2323,7 @@ As ferramentas aqui imitam as de verdade (dados fictícios, uso ético).
 Digite <b>help</b> para ver os comandos. Sugestão: comece com <b>ls</b> e <b>nmap 192.168.1.0/24</b>.
 
 `;
-function renderPentestHome() { ptOutEl().innerHTML = PT_BANNER; $("#ptIn").focus(); }
+function renderPentestHome() { ptOutEl().innerHTML = PT_BANNER; renderPtMission(); $("#ptIn").focus(); }
 
 function ptNmap(arg) {
   const all = !arg || arg.includes("/") || arg.endsWith(".0") || arg === "192.168.1.0/24";
@@ -2394,6 +2401,7 @@ function ptExec(line) {
       out = `${ptEsc(c)}: comando não encontrado. Digite 'help' para ver os comandos.`;
   }
   if (out) ptPrint(out + "\n\n");
+  ptCheck(cmd);
   ptOutEl().scrollTop = ptOutEl().scrollHeight;
   $("#pt").scrollTop = $("#pt").scrollHeight;
 }
@@ -2406,6 +2414,51 @@ function ptExec(line) {
   });
   $("#pt").addEventListener("click", () => { if (!getSelection().toString()) ptIn.focus(); });
 })();
+
+/* ============ Missões de Pentest (CTF, multi-etapa) ============ */
+const PTMISSIONS = {
+  inv: {
+    n: "Invasão na madrugada", intro: "Um servidor foi comprometido de madrugada. Faça a investigação completa — mapeie, identifique, quebre e intercepte. Siga os objetivos na ordem.",
+    ph: [
+      ["Mapeie a rede inteira", "A rede é 192.168.1.x. O nmap aceita a faixa toda de uma vez: 192.168.1.0/24", c => /^nmap\b/.test(c) && (/\/24/.test(c) || /\.0(\s|$)/.test(c) || /^nmap\s*$/.test(c))],
+      ["Escaneie a câmera IP (a da porta 554)", "No scan anterior, qual IP tinha a porta 554 (RTSP, vídeo)? Escaneie só ele: nmap <ip>", c => /^nmap\s+192\.168\.1\.10\b/.test(c)],
+      ["Abra o banco de hashes vazado", "Use 'ls' pra ver os arquivos e depois 'cat' no de hashes.", c => /^cat\s+hashes\.txt/.test(c)],
+      ["Quebre as senhas fracas", "hashcat (ou john) usando a wordlist rockyou.txt", c => /^(hashcat|john)\b/.test(c)],
+      ["Intercepte o tráfego e capture a senha em texto puro", "Capture os pacotes da rede com tcpdump.", c => /^(tcpdump|tshark)\b/.test(c)]
+    ]
+  },
+  leak: {
+    n: "Caça ao vazamento", intro: "Um banco de senhas vazou. Seu trabalho é provar o quão fraco ele é — e entender hashing na prática.",
+    ph: [
+      ["Liste os arquivos disponíveis", "O comando é curtinho (2 letras).", c => /^ls(\s|$)/.test(c)],
+      ["Abra o banco de hashes", "cat no arquivo de hashes", c => /^cat\s+hashes\.txt/.test(c)],
+      ["Abra a wordlist de senhas comuns", "O arquivo famoso é o rockyou.txt", c => /^cat\s+rockyou\.txt/.test(c)],
+      ["Quebre os hashes por dicionário", "hashcat ou john", c => /^(hashcat|john)\b/.test(c)],
+      ["Calcule o hash SHA-256 de uma senha", "sha256sum <algum texto>", c => /^sha256sum\s+\S/.test(c)]
+    ]
+  }
+};
+let ptMid = "inv";
+function renderPtMission() {
+  S.ptDone = S.ptDone || {}; const done = S.ptDone[ptMid] = S.ptDone[ptMid] || [];
+  const m = PTMISSIONS[ptMid]; const all = done.length >= m.ph.length;
+  const nextIdx = m.ph.findIndex((_, i) => !done.includes(i));
+  $("#ptMission").innerHTML = `<div class="ptm">
+    <div class="exbar"><b style="color:#4ade80;font-family:var(--pix);font-size:12px">MISSÃO</b>
+      <select id="ptSel">${Object.entries(PTMISSIONS).map(([k, mm]) => `<option value="${k}"${k === ptMid ? " selected" : ""}>${esc(mm.n)}</option>`).join("")}</select>
+      <span class="sp"></span><span style="color:var(--mut)">${done.length}/${m.ph.length}</span></div>
+    <p class="intro" style="margin:6px 0 8px">${esc(m.intro)}</p>
+    <ul class="ptgoals">${m.ph.map((p, i) => { const d = done.includes(i); const active = !d && i === nextIdx; return `<li class="${d ? "done" : ""}">${d ? "✅" : "⬜"} ${esc(p[0])}${active ? `<div class="hint">💡 ${esc(p[1])}</div>` : ""}</li>`; }).join("")}</ul>
+    ${all ? `<p class="ok" style="font-family:var(--pix);font-size:13px">🏴 Missão concluída! Flag capturada: FLAG{${ptMid}_pwned}</p>` : ""}</div>`;
+}
+function ptCheck(cmd) {
+  const c = cmd.trim().toLowerCase();
+  S.ptDone = S.ptDone || {}; const done = S.ptDone[ptMid] = S.ptDone[ptMid] || [];
+  const m = PTMISSIONS[ptMid]; let changed = false;
+  m.ph.forEach((p, i) => { if (!done.includes(i) && p[2](c)) { done.push(i); changed = true; } });
+  if (changed) { done.sort((a, b) => a - b); save(); renderPtMission(); }
+}
+$("#ptMission").addEventListener("change", e => { if (e.target.id === "ptSel") { ptMid = e.target.value; renderPtMission(); } });
 
 setView("home");
 }
