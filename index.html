@@ -1316,7 +1316,7 @@ function renderMission() {
 }
 function markDone(i) { const d = S.done[S.mission] = S.done[S.mission] || []; if (d[i]) return false; d[i] = true; return true; }
 function check(line, data, err) {
-  const m = MISSIONS[S.mission]; if (m.tab !== "ps") return; let any = false;
+  const m = MISSIONS[S.mission]; if (m.tab !== "ps") return; if (err) return; let any = false;
   m.goals.forEach((g, i) => { try { if (g[1](line, data, err)) any = markDone(i) || any; } catch (e) {} });
   if (any) { renderMission(); const d = S.done[S.mission]; if (d.filter(Boolean).length === m.goals.length) sayIt("ok", "Missão concluída!", "Você completou todos os objetivos. Anote no seu notas.md o que aprendeu e escolha a próxima missão."); }
 }
@@ -1881,7 +1881,7 @@ shLive = function (v) {
 };
 
 function checkSh(line, data, err) {
-  const m = MISSIONS[S.mission]; if (!m || m.tab !== "sh") return; let any = false;
+  const m = MISSIONS[S.mission]; if (!m || m.tab !== "sh") return; if (err) return; let any = false;
   m.goals.forEach((g, i) => { try { if (g[1](line, data, err)) any = markDone(i) || any; } catch (e) {} });
   if (any) { renderMission(); const d = S.done[S.mission]; if (d.filter(Boolean).length === m.goals.length) sayIt("ok", "Missão concluída!", "Você completou todos os objetivos desta missão. Anote o que aprendeu e siga para a próxima."); }
 }
