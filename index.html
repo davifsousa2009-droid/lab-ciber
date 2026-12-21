@@ -113,6 +113,22 @@ select{width:100%;min-height:40px;background:var(--surf2);border:1px solid var(-
 body.home main{grid-template-columns:1fr;height:auto}
 body.home aside{display:none}
 .homev{display:flex;flex-direction:column;gap:28px;padding:8px 0 40px}
+.examv{display:flex;flex-direction:column;gap:18px;padding:8px 0 40px}
+body.exam aside{display:none}
+body.exam main{grid-template-columns:1fr}
+.exgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
+.excard{text-align:left;background:var(--surf);border:1px solid #3a3f44;border-radius:8px;padding:16px;cursor:pointer;color:inherit;box-shadow:4px 4px 0 #000;font:inherit}
+.excard:hover{border-color:var(--acc)}
+.excard h3{margin:0 0 6px;font-family:var(--pix);font-size:15px}
+.excard p{margin:0;color:var(--mut);font-size:13px}
+.excard .best{margin-top:10px;font-size:12px;color:var(--acc)}
+.exq,.exrev{max-width:760px;margin:0 auto;width:100%}
+.exopt{display:block;width:100%;text-align:left;margin:8px 0;padding:12px 14px;border:1px solid #3a3f44;border-radius:8px;background:var(--surf);color:inherit;cursor:pointer;font:inherit}
+.exopt:hover{border-color:var(--acc)}
+.exopt.sel{border-color:var(--acc);background:#1f2a33}
+.exrev .item{border:1px solid #3a3f44;border-radius:8px;padding:12px;margin:10px 0;background:var(--surf)}
+.exrev .ok,.ok{color:var(--ok)}.exrev .bad,.bad{color:var(--bad)}
+.exbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .hero{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px;align-items:end}
 .hero h1{font:400 clamp(26px,4vw,44px)/1.1 var(--pixel);margin:0 0 12px;letter-spacing:.02em}
 .hero p{color:var(--mut);margin:0;max-width:62ch}
@@ -193,6 +209,11 @@ body.home aside{display:none}
         <div class="winbar"><span class="ico" style="background:#300a24;color:#fff">$_</span><span>davi@lab-srv: ~</span><span class="sp"></span><span class="wb"><span>&mdash;</span><span>&#9744;</span><span>&#10005;</span></span></div>
         <div class="ps lx" id="sh"><pre id="shOut"></pre><div class="line"><span class="pr" id="shPrompt"></span><input id="shIn" autocomplete="off" spellcheck="false" aria-label="Comando do Linux"></div></div>
       </div>
+    </div>
+    <div class="view examv" id="v-prova" hidden>
+      <div id="exHome"></div>
+      <div id="exQuiz" hidden></div>
+      <div id="exResult" hidden></div>
     </div>
   </section>
 
@@ -1332,6 +1353,7 @@ const APPS = [
   {id:"ps", ic:">_", c:"#5b9bd5", n:"PowerShell", r:"O terminal do Windows. Analistas usam para investigar PCs: processos, conexões, contas, arquivos e logs."},
   {id:"py", ic:"py", c:"#ffd43b", n:"Python", r:"A linguagem nº 1 em segurança: automatiza análises e cria as próprias ferramentas."},
   {id:"sh", ic:"$_", c:"#4ade80", n:"Terminal Linux", r:"Bash: a maioria dos servidores e das ferramentas de segurança roda em Linux."},
+  {id:"prova", ic:"✓", c:"#f472b6", n:"Provas", r:"Teste seu conhecimento SEM nenhuma ajuda — múltipla escolha, com nota e correção no fim. É aqui que você descobre o que realmente sabe."},
   {id:"pk", ic:"≋", c:"#c084fc", n:"Analisador de pacotes", r:"No estilo do Wireshark: ler o tráfego da rede pacote por pacote e achar o que é suspeito."},
   {id:"lg", ic:"▤", c:"#f97316", n:"Central de logs", r:"No estilo de um SIEM (Splunk, Wazuh): onde o SOC investiga alertas e reconstrói um ataque."},
   {id:"vb", ic:"▣", c:"#38bdf8", n:"Laboratório VirtualBox", r:"Guias para montar sua rede isolada com VMs leves e praticar ataque e defesa com segurança."}
@@ -1342,7 +1364,8 @@ function renderHome() {
   const tot = {}, dn = {};
   Object.entries(MISSIONS).forEach(([k, m]) => { tot[m.tab] = (tot[m.tab] || 0) + m.goals.length; dn[m.tab] = (dn[m.tab] || 0) + (S.done[k] || []).filter(Boolean).length; });
   $("#apps").innerHTML = APPS.map(a => { const on = !!$("#v-" + a.id); const t = tot[a.id] || 0, d = dn[a.id] || 0;
-    return `<button class="app" type="button" data-app="${a.id}" ${on ? "" : "disabled"}><span class="ic" style="color:${a.c};border-color:${a.c}55">${esc(a.ic)}</span><span class="nm">${esc(a.n)}</span><span class="re">${esc(a.r)}</span><span class="ft">${on ? `<span class="selo on">Disponível</span><span class="bar2" title="${d}/${t} objetivos"><i style="width:${t ? d / t * 100 : 0}%"></i></span>` : '<span class="selo">Em construção</span>'}</span></button>`; }).join("");
+    const ft = a.id === "prova" ? `<span class="selo on">Disponível</span><span style="font-size:12px;color:var(--mut)">${Object.keys(EXAMS).length} provas</span>` : on ? `<span class="selo on">Disponível</span><span class="bar2" title="${d}/${t} objetivos"><i style="width:${t ? d / t * 100 : 0}%"></i></span>` : '<span class="selo">Em construção</span>';
+    return `<button class="app" type="button" data-app="${a.id}" ${on ? "" : "disabled"}><span class="ic" style="color:${a.c};border-color:${a.c}55">${esc(a.ic)}</span><span class="nm">${esc(a.n)}</span><span class="re">${esc(a.r)}</span><span class="ft">${ft}</span></button>`; }).join("");
   $("#trail").innerHTML = TRAIL.map(t => `<div class="pcard"><small>${esc(t[0])}</small><h3>${esc(t[1])}</h3><p>${esc(t[2])}</p></div>`).join("");
   $("#tools").innerHTML = TOOLS.map(t => `<div class="tool"><b>${esc(t[0])}</b><span>${esc(t[1])}</span><em>${esc(t[2])}</em></div>`).join("");
   const allD = Object.values(dn).reduce((a, b) => a + b, 0);
@@ -1360,7 +1383,9 @@ function setView(v) {
   document.querySelectorAll(".tab").forEach(t => t.setAttribute("aria-selected", t.dataset.v === v));
   document.querySelectorAll(".work > .view").forEach(x => x.hidden = x.id !== "v-" + v);
   document.body.classList.toggle("home", v === "home");
+  document.body.classList.toggle("exam", v === "prova");
   if (v === "home") { renderHome(); window.scrollTo(0, 0); return; }
+  if (v === "prova") { renderExamHome(); window.scrollTo(0, 0); return; }
   if (MISSIONS[S.mission].tab !== v) { S.mission = Object.keys(MISSIONS).find(k => MISSIONS[k].tab === v); renderMission(); }
   if (v === "ps") { psIn.focus(); liveTranslate(psIn.value); } else if (v === "sh") { $("#shIn").focus(); shLive(); } else { src.focus(); pyLive(); if (!py && !loading) loadPy().catch(() => {}); }
 }
@@ -1895,6 +1920,123 @@ setPrompt();
 print(esc("Windows PowerShell (simulador do Lab Ciber)\nOs arquivos e dados de rede aqui são fictícios: pode errar à vontade.\nDigite Get-Help Nome-DoComando para ver o manual traduzido.\n\n"));
 src.value = S.code || ""; pyIn.value = S.ins || "";
 renderMission(); paint();
+/* ============ Modo Prova (sem ajuda) ============ */
+const exShuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const EXAMS = {
+  ps: { n: "Prova de PowerShell", c: "#5b9bd5", q: [
+    { q: "O que o comando Get-Process faz?", o: ["Lista os processos (programas) em execução no PC", "Lista os arquivos da pasta atual", "Testa uma conexão de rede", "Mostra as contas de usuário"], a: 0, e: "Get-Process (apelidos: ps, gps) lista os processos rodando. É o primeiro passo pra achar um programa malicioso em execução." },
+    { q: "Qual é a forma correta de criar um arquivo novo no PowerShell?", o: ["New-Item \"nome.txt\" -ItemType File", "New-File \"nome.txt\"", "Create-File \"nome.txt\"", "Make-Item \"nome.txt\""], a: 0, e: "No PowerShell o substantivo é 'Item', não 'File'. O mesmo New-Item cria arquivo (-ItemType File) e pasta (-ItemType Directory). New-File não existe." },
+    { q: "O que o símbolo | (pipe) faz entre dois comandos?", o: ["Passa a saída do primeiro comando como entrada do segundo", "Comenta o resto da linha", "Compara dois valores", "Divide a tela em duas"], a: 0, e: "O pipe encadeia comandos: Get-Process | Sort-Object CPU pega a lista de processos e manda pro próximo comando ordenar." },
+    { q: "ls, dir e gci no PowerShell são:", o: ["Apelidos (alias) do mesmo comando Get-ChildItem", "Três comandos completamente diferentes", "Comandos que só funcionam no Linux", "Erros de digitação"], a: 0, e: "São aliases do Get-ChildItem. Por isso o resultado é idêntico. Get-Alias mostra o nome real de qualquer apelido." },
+    { q: "Qual comando testa se uma PORTA específica está aberta num host?", o: ["Test-NetConnection 1.2.3.4 -Port 80", "Test-Connection 1.2.3.4", "Get-Process -Port 80", "ping 1.2.3.4"], a: 0, e: "Test-NetConnection com -Port testa um serviço/porta. Test-Connection (ou ping) só verifica se o host responde, sem olhar portas." },
+    { q: "Para que serve o Get-FileHash?", o: ["Gerar a 'impressão digital' de um arquivo, pra detectar se foi alterado", "Criptografar o arquivo com senha", "Apagar o arquivo com segurança", "Renomear o arquivo"], a: 0, e: "O hash muda se um único byte do arquivo mudar. Serve pra verificar integridade (se um arquivo foi adulterado) e comparar se dois arquivos são idênticos." },
+    { q: "Qual é o padrão de nomes dos comandos do PowerShell?", o: ["Verbo-Substantivo (ex.: Get-Process, New-Item)", "Substantivo-Verbo (ex.: Process-Get)", "Sempre tudo em minúsculas", "Sempre começa com um número"], a: 0, e: "O padrão Verbo-Substantivo é o que torna o PowerShell previsível: Get (pegar), New (criar), Remove (remover), Stop (parar) + o substantivo." },
+    { q: "Para filtrar objetos que atendem a uma condição, qual comando se usa?", o: ["Where-Object", "Select-Object", "Sort-Object", "Format-Table"], a: 0, e: "Where-Object filtra (fica só com o que bate na condição). Select-Object escolhe colunas, Sort-Object ordena. Não confunda filtrar com selecionar colunas." },
+    { q: "O que Get-LocalGroupMember Administradores mostra?", o: ["Quem são os administradores da máquina", "Todos os arquivos de administração", "As conexões de rede do admin", "Os processos do administrador"], a: 0, e: "Mostra os membros do grupo de administradores. Um invasor costuma se adicionar aí — por isso auditar esse grupo é essencial." },
+    { q: "Um serviço do Windows com status 'Running' significa que ele:", o: ["Está em execução neste momento", "Está parado", "Deu erro e travou", "Está agendado para depois"], a: 0, e: "Running = rodando. Stopped = parado. Checar se serviços de segurança (como o WinDefend) estão Running é parte da auditoria." },
+    { q: "O comando Get-WinEvent -LogName Security lê:", o: ["O log de eventos de segurança do Windows (logins, acessos etc.)", "A lista de arquivos recentes", "As configurações do antivírus", "As conexões de internet abertas"], a: 0, e: "O log Security guarda eventos como logins bem e mal sucedidos (ex.: evento 4625 = falha de login). É onde o analista reconstrói o que aconteceu." },
+    { q: "Por que sistemas guardam o HASH de uma senha, e não a senha em texto puro?", o: ["Porque o hash não pode ser revertido facilmente, protegendo a senha se o banco vazar", "Porque o hash ocupa menos espaço", "Porque o hash é mais rápido de digitar", "Porque o Windows não aceita texto"], a: 0, e: "Hash é de mão única: a partir dele não dá pra voltar à senha. Se o banco vazar, o atacante vê só hashes, não as senhas. Por isso nunca se exibe ou armazena a senha pura." }
+  ]},
+  sh: { n: "Prova de Linux", c: "#4ade80", q: [
+    { q: "O que o comando pwd mostra?", o: ["A pasta (diretório) em que você está agora", "A lista de processos", "As senhas do sistema", "As permissões de um arquivo"], a: 0, e: "pwd = print working directory. Mostra o caminho da pasta atual. Essencial pra saber onde você está antes de agir." },
+    { q: "O que ls -a faz a mais que o ls comum?", o: ["Mostra também os arquivos ocultos (que começam com ponto)", "Mostra só as pastas", "Lista os processos", "Apaga arquivos temporários"], a: 0, e: "No Linux, arquivos iniciados por '.' ficam ocultos. O -a (all) revela eles — e malware adora se esconder assim." },
+    { q: "O comando grep \"erro\" arquivo.log faz o quê?", o: ["Procura a palavra 'erro' dentro do arquivo", "Apaga as linhas com 'erro'", "Cria um arquivo chamado erro", "Conta o total de linhas"], a: 0, e: "grep é a ferramenta nº 1 de investigação: caça uma palavra dentro de arquivos. Com -i ignora maiúsculas, com -c conta as ocorrências." },
+    { q: "Nas permissões rwxr-xr--, o DONO do arquivo pode:", o: ["Ler, escrever e executar", "Só ler", "Só executar", "Nada"], a: 0, e: "As permissões vêm em 3 blocos: dono (rwx), grupo (r-x) e outros (r--). O primeiro bloco rwx dá leitura, escrita e execução ao dono." },
+    { q: "Para que serve o comando chmod?", o: ["Mudar as permissões de um arquivo", "Mudar o dono do arquivo", "Mover o arquivo", "Mostrar o conteúdo"], a: 0, e: "chmod (change mode) altera permissões (quem pode ler/escrever/executar). Quem muda o DONO é o chown." },
+    { q: "Para contar quantas linhas tem um arquivo, usa-se:", o: ["wc -l arquivo", "count arquivo", "lines arquivo", "len arquivo"], a: 0, e: "wc -l (word count, com -l de lines) conta as linhas. Muito usado pra contar quantas falhas há num log: grep Failed auth.log | wc -l." },
+    { q: "O que cat /etc/passwd mostra?", o: ["As contas de usuário do sistema", "As senhas em texto puro", "A lista de processos", "As conexões de rede"], a: 0, e: "O /etc/passwd lista as contas (nome, pasta home, shell). As senhas NÃO ficam aí — ficam com hash em /etc/shadow, protegido." },
+    { q: "O comando ps aux lista:", o: ["Todos os processos em execução no sistema", "Todos os usuários cadastrados", "Todos os arquivos do disco", "Todas as portas abertas"], a: 0, e: "ps aux mostra todos os processos de todos os usuários. É o equivalente ao Get-Process do PowerShell: onde se caça um processo intruso." },
+    { q: "Para que serve o sudo na frente de um comando?", o: ["Executar aquele comando com privilégios de administrador (root)", "Apagar o comando", "Repetir o último comando", "Sair do terminal"], a: 0, e: "sudo (superuser do) roda o comando como administrador. Segue o princípio do menor privilégio: você só vira 'root' no comando que realmente precisa." },
+    { q: "Qual comando procura um arquivo pelo nome a partir de uma pasta?", o: ["find /etc -name \"*.conf\"", "search /etc *.conf", "ls -find *.conf", "getfile *.conf"], a: 0, e: "find varre pastas procurando por nome (-name), tipo, permissão etc. É a forma de achar algo escondido no sistema de arquivos." },
+    { q: "No /var/log/auth.log, muitas linhas 'Failed password' do mesmo IP indicam:", o: ["Um ataque de força bruta (tentando adivinhar a senha)", "Uma atualização normal do sistema", "Um backup automático", "Um erro de hardware"], a: 0, e: "Força bruta = testar milhares de senhas. Cada tentativa errada vira um 'Failed password' no log. Muitas do mesmo IP = ataque em andamento." },
+    { q: "O que o | (pipe) permite no Linux?", o: ["Jogar a saída de um comando na entrada do próximo", "Comentar uma linha", "Comparar dois arquivos", "Renomear um arquivo"], a: 0, e: "O pipe encadeia comandos: cat auth.log | grep Failed | wc -l lê, filtra e conta — tudo numa linha só. É a alma do Linux." }
+  ]},
+  py: { n: "Prova de Python", c: "#ffd43b", q: [
+    { q: "Quanto retorna len(\"davi\")?", o: ["4", "3", "5", "\"davi\""], a: 0, e: "len() conta os caracteres. 'davi' tem 4 letras, então retorna 4. Muito usado pra medir o tamanho de uma senha sem mostrá-la." },
+    { q: "O que a linha usuario = \"davi\" cria?", o: ["Uma variável de texto (string) chamada usuario", "Uma função", "Um arquivo no disco", "Um erro de sintaxe"], a: 0, e: "É uma variável: uma 'caixa' com um nome (usuario) guardando um valor de texto ('davi'). Texto entre aspas é uma string." },
+    { q: "Para que serve uma f-string, como f\"Olá {nome}\"?", o: ["Encaixar o valor de variáveis dentro de um texto", "Criar uma função", "Repetir um comando", "Comparar dois valores"], a: 0, e: "O f liga o 'modo formatado' e o {nome} é trocado pelo valor da variável. Evita ficar colando texto com +." },
+    { q: "O que o input() SEMPRE devolve, mesmo que você digite um número?", o: ["Texto (string)", "Um número inteiro", "Verdadeiro ou falso", "Uma lista"], a: 0, e: "input() sempre devolve string. Por isso, pra fazer contas, você converte com int(input()). Esquecer isso é um erro clássico de iniciante." },
+    { q: "Qual estrutura repete uma ação para cada item de uma lista?", o: ["for item in lista:", "if item in lista:", "def item(lista):", "while lista:"], a: 0, e: "O for percorre cada item da lista, um por vez. É como você testa várias portas ou lê várias linhas de log sem repetir código." },
+    { q: "Em if idade >= 18:, o que significa o >= ?", o: ["Maior ou igual a", "Recebe o valor de", "Diferente de", "Muito maior que"], a: 0, e: ">= é 'maior ou igual'. Cuidado: um só = é atribuição (guardar valor); dois == é comparação de igualdade." },
+    { q: "Como se cria uma lista em Python?", o: ["portas = [22, 80, 443]", "portas = {22, 80, 443}", "portas = (22; 80; 443)", "portas = \"22,80,443\""], a: 0, e: "Lista usa colchetes [ ]. Chaves { } criam dicionário/conjunto; parênteses ( ) criam tupla. A lista guarda vários valores numa variável só." },
+    { q: "Para que serve o bloco try / except?", o: ["Tratar erros sem o programa travar na cara do usuário", "Repetir um trecho várias vezes", "Criar uma função", "Importar um módulo"], a: 0, e: "O try tenta rodar; se der erro, o except assume e mostra uma mensagem amigável. É o que separa um script amador de um profissional." },
+    { q: "Na lista p = [22, 80, 443], o que é p[0]?", o: ["22 (a contagem começa no zero)", "80", "443", "Um erro"], a: 0, e: "Em Python a indexação começa em 0: p[0] é o primeiro (22), p[1] o segundo (80). Essa é uma pegadinha clássica." },
+    { q: "Para que serve import hashlib?", o: ["Carregar funções prontas de hash, como sha256", "Criar uma variável nova", "Ler um arquivo do disco", "Imprimir na tela"], a: 0, e: "import 'liga' uma caixa de ferramentas pronta. hashlib dá funções de hash (sha256, md5) pra proteger senhas, por exemplo." },
+    { q: "O que def verificar(senha): cria?", o: ["Uma função chamada verificar que recebe senha", "Uma variável chamada verificar", "Uma lista de senhas", "Um laço de repetição"], a: 0, e: "def cria uma função: um bloco de código com nome, que você reaproveita quantas vezes quiser. 'senha' é o parâmetro que ela recebe." },
+    { q: "Num programa de login, por que mostrar len(senha) em vez da própria senha?", o: ["Para nunca expor a senha na tela ou nos logs", "Porque ocupa menos memória", "Porque é mais rápido", "Porque o Python não imprime senhas"], a: 0, e: "Princípio de segurança: o sistema pode saber o tamanho e validar, mas nunca deve exibir a senha. Mostrar len() respeita isso." }
+  ]},
+  net: { n: "Prova de Redes", c: "#f472b6", q: [
+    { q: "Para que serve um endereço IP?", o: ["Identificar um aparelho na rede", "Guardar as senhas do aparelho", "Medir a velocidade da internet", "Criptografar os dados"], a: 0, e: "O IP é o 'endereço' do aparelho na rede — é por ele que os dados sabem para onde ir e de onde vêm." },
+    { q: "Para que serve uma 'porta' (ex.: 80, 443, 22)?", o: ["Identificar qual serviço/aplicação recebe a conexão", "Guardar o endereço físico da placa", "Medir a velocidade", "Informar o país do aparelho"], a: 0, e: "Se o IP é o endereço do prédio, a porta é o número do apartamento: diz qual serviço (web, e-mail, SSH...) vai atender a conexão." },
+    { q: "A porta 443 normalmente é usada por qual serviço?", o: ["HTTPS (sites com conexão segura)", "FTP (transferência de arquivos)", "E-mail de saída (SMTP)", "DNS"], a: 0, e: "443 = HTTPS (web criptografada). A 80 é HTTP (sem criptografia). Por isso o cadeado do navegador aparece em conexões 443." },
+    { q: "A porta 22 é tradicionalmente de qual serviço?", o: ["SSH (acesso remoto seguro a terminal)", "Navegação web", "Impressão", "E-mail"], a: 0, e: "22 = SSH, usado pra administrar servidores remotamente com criptografia. É um alvo comum de força bruta — por isso aparece muito no auth.log." },
+    { q: "O endereço MAC é:", o: ["O identificador físico da placa de rede do aparelho", "O endereço IP público", "A senha do Wi-Fi", "O número da porta"], a: 0, e: "O MAC é gravado na placa de rede. Os 3 primeiros blocos identificam o fabricante — útil pra descobrir o que é cada aparelho numa rede." },
+    { q: "Por que o Telnet (porta 23) é considerado inseguro?", o: ["Envia os dados, inclusive a senha, em texto puro (sem criptografia)", "É muito lento", "Consome muita memória", "Não existe mais"], a: 0, e: "No Telnet, qualquer um na rede pode ler a senha, pois ela trafega sem criptografia. Por isso usa-se SSH (22) no lugar, e deixar o Telnet aberto é uma falha grave." },
+    { q: "Qual a função do gateway (normalmente o roteador)?", o: ["Conectar a rede local à internet / a outras redes", "Guardar os arquivos da rede", "Criar as senhas dos usuários", "Medir a temperatura dos aparelhos"], a: 0, e: "O gateway é a 'porta de saída' da sua rede. Por isso auditar o roteador é prioridade: se ele cai ou é invadido, afeta a rede inteira." },
+    { q: "Para que serve o DNS?", o: ["Traduzir nomes (ex.: google.com) em endereços IP", "Criptografar o tráfego", "Acelerar o download", "Bloquear vírus"], a: 0, e: "O DNS é a 'agenda de contatos' da internet: você digita o nome, ele descobre o IP correspondente. Sem DNS, você teria que decorar números." },
+    { q: "Uma faixa como 192.168.0.x representa:", o: ["IPs privados, usados dentro de uma rede local (casa/empresa)", "IPs públicos da internet", "Endereços de e-mail", "Números de porta"], a: 0, e: "192.168.x.x, 10.x.x.x e 172.16-31.x.x são faixas privadas: valem só dentro da rede local e não são acessíveis diretamente pela internet." },
+    { q: "Qual a função de um firewall?", o: ["Controlar e filtrar o que entra e sai da rede", "Aumentar a velocidade da internet", "Guardar as senhas", "Fazer backup dos arquivos"], a: 0, e: "O firewall é o 'porteiro' da rede: decide quais conexões passam e quais são bloqueadas, por porta, IP ou programa." },
+    { q: "Uma câmera IP costuma expor qual porta de vídeo (streaming)?", o: ["554 (RTSP)", "25 (SMTP)", "110 (POP3)", "123 (NTP)"], a: 0, e: "554 é o RTSP, protocolo de streaming de vídeo. Numa auditoria, uma 554 aberta é forte indício de câmera — e nunca deve estar acessível pela internet." },
+    { q: "O RDP (porta 3389) serve para:", o: ["Acessar remotamente a área de trabalho de um Windows", "Enviar e-mails", "Navegar na web", "Imprimir documentos"], a: 0, e: "RDP = Remote Desktop Protocol. Deixar a 3389 aberta para a internet é um dos vetores de ataque mais explorados contra Windows." }
+  ]}
+};
+
+let exState = null;
+function renderExamHome() {
+  $("#exQuiz").hidden = true; $("#exResult").hidden = true; const home = $("#exHome"); home.hidden = false;
+  const best = S.examBest || {};
+  home.innerHTML = `<div class="sec"><h2>Provas <small>sem nenhuma ajuda</small></h2>
+    <p class="intro">Aqui não tem tutor, nem tradução ao vivo, nem dica. Você responde e só no fim vê a nota e a correção. É assim que se descobre o que você REALMENTE sabe. Aprovação: 70%.</p>
+    <div class="exgrid">${Object.entries(EXAMS).map(([k, ex]) => `<button class="excard" type="button" data-ex="${k}"><h3 style="color:${ex.c}">${esc(ex.n)}</h3><p>${ex.q.length} questões · múltipla escolha</p>${best[k] != null ? `<div class="best">Melhor nota: ${best[k]}%</div>` : `<div class="best" style="color:var(--mut)">Ainda não feita</div>`}</button>`).join("")}</div></div>`;
+}
+function startExam(k) {
+  const ex = EXAMS[k];
+  const qs = exShuffle(ex.q.map(q => {
+    const order = exShuffle(q.o.map((_, i) => i));
+    return { q: q.q, o: order.map(i => q.o[i]), a: order.indexOf(q.a), e: q.e };
+  }));
+  exState = { k, ex, qs, cur: 0, answers: new Array(qs.length).fill(null) };
+  $("#exHome").hidden = true; $("#exResult").hidden = true; $("#exQuiz").hidden = false;
+  renderExamQ();
+}
+function renderExamQ() {
+  const s = exState, q = s.qs[s.cur];
+  $("#exQuiz").innerHTML = `<div class="exq">
+    <div class="exbar"><b style="color:${s.ex.c}">${esc(s.ex.n)}</b><span class="sp"></span><span>Questão ${s.cur + 1} de ${s.qs.length}</span></div>
+    <h3 style="margin:14px 0 4px">${esc(q.q)}</h3>
+    <div id="exOpts">${q.o.map((o, i) => `<button class="exopt${s.answers[s.cur] === i ? " sel" : ""}" type="button" data-i="${i}">${esc(o)}</button>`).join("")}</div>
+    <div class="exbar" style="margin-top:16px">
+      ${s.cur > 0 ? '<button class="btn" type="button" id="exPrev">← Voltar</button>' : ""}
+      <span class="sp"></span>
+      <button class="btn" type="button" id="exNext">${s.cur === s.qs.length - 1 ? "Finalizar prova" : "Próxima →"}</button>
+    </div></div>`;
+}
+function finishExam() {
+  const s = exState; let correct = 0;
+  s.qs.forEach((q, i) => { if (s.answers[i] === q.a) correct++; });
+  const pct = Math.round(correct / s.qs.length * 100);
+  S.examBest = S.examBest || {}; if (S.examBest[s.k] == null || pct > S.examBest[s.k]) S.examBest[s.k] = pct; save();
+  $("#exQuiz").hidden = true; $("#exHome").hidden = true; const r = $("#exResult"); r.hidden = false;
+  const pass = pct >= 70;
+  r.innerHTML = `<div class="exrev"><div class="sec"><h2>Resultado · ${esc(s.ex.n)}</h2>
+    <p style="font-size:26px;font-family:var(--pix);margin:6px 0">${correct}/${s.qs.length} · ${pct}% — ${pass ? '<span class="ok">Aprovado!</span>' : '<span class="bad">Precisa revisar</span>'}</p>
+    <p class="intro">${pass ? "Boa! Você domina o essencial dessa trilha. Veja abaixo pra fechar o que faltou." : "Menos de 70%. Revise cada ponto abaixo (a explicação está junto) e refaça — repetir até acertar é como se aprende de verdade."}</p>
+    ${s.qs.map((q, i) => { const got = s.answers[i], ok = got === q.a; return `<div class="item"><div>${ok ? '<span class="ok">✔</span>' : '<span class="bad">✘</span>'} <b>${esc(q.q)}</b></div>
+      <div style="margin-top:6px">Certa: <span class="ok">${esc(q.o[q.a])}</span>${!ok ? ` · Você: <span class="bad">${got != null ? esc(q.o[got]) : "(em branco)"}</span>` : ""}</div>
+      <div style="margin-top:6px;color:var(--mut)">${esc(q.e)}</div></div>`; }).join("")}
+    <div class="exbar" style="margin-top:16px"><button class="btn" type="button" id="exRetry">Refazer esta prova</button><button class="btn" type="button" id="exBack">Voltar às provas</button></div>
+    </div></div>`;
+  window.scrollTo(0, 0);
+}
+$("#v-prova").addEventListener("click", e => {
+  const card = e.target.closest("[data-ex]"); if (card) { startExam(card.dataset.ex); return; }
+  const opt = e.target.closest(".exopt"); if (opt && exState) { exState.answers[exState.cur] = +opt.dataset.i; renderExamQ(); return; }
+  if (e.target.id === "exNext") { if (exState.cur === exState.qs.length - 1) finishExam(); else { exState.cur++; renderExamQ(); } return; }
+  if (e.target.id === "exPrev") { exState.cur--; renderExamQ(); return; }
+  if (e.target.id === "exRetry") { startExam(exState.k); return; }
+  if (e.target.id === "exBack") { renderExamHome(); return; }
+});
+
 setView("home");
 }
 </script>
