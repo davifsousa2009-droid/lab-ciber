@@ -1543,14 +1543,24 @@ COMO DAR FEEDBACK (o mais importante) — use o método de quem ensina de verdad
 NUNCA escreva o comando ou código completo da solução. Dicas em níveis: nível 1 = conceito/pergunta pra pensar; nível 2 = qual comando/função usar e o que faz; nível 3 = a estrutura com lacunas (ex.: "Get-ChildItem ___ | ___"). Só dê a solução pronta se a mensagem dele contiver exatamente "resposta completa".
 
 Reforce a ligação com o que ele já viu em missões anteriores (ex.: "é o mesmo grep do Linux"). Explique o porquê, não só o quê. Peça, de vez em quando, que ele explique com as próprias palavras o que um comando faz. Ensine só segurança defensiva e ética; se pedirem pra atacar sistemas de terceiros, recuse e explique que é crime (Lei 12.737/2012). Este terminal é um simulador: dados de sistema e rede são fictícios. Sem cabeçalhos markdown; listas curtas são ok.`;
+const TUTOR_API = "https://lab-ciber-tutor.davifsousa2009.workers.dev";
 async function askTutor(q, label) {
-  if (!sample || busy) return; busy = true;
+  if (busy || (!sample && !TUTOR_API)) return; busy = true;
   addMsg("me", label || q);
   const box = addMsg("ai", "Pensando…");
   const msgs = [...convo.slice(-6), {role: "user", content: `${RULES}\n\nCONTEXTO DA TELA:\n${context()}\n\nPERGUNTA DO DAVI:\n${q}`}];
   try {
-    const r = await sample(msgs, {cache: false, onText: ({text}) => { box.textContent = text; chat.scrollTop = 1e9; }});
-    box.textContent = r.text; convo.push({role: "user", content: q}, {role: "assistant", content: r.text});
+    let answer;
+    if (sample) {
+      const r = await sample(msgs, {cache: false, onText: ({text}) => { box.textContent = text; chat.scrollTop = 1e9; }});
+      answer = r.text;
+    } else {
+      const resp = await fetch(TUTOR_API, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({messages: msgs})});
+      if (!resp.ok) throw new Error("http " + resp.status);
+      const d = await resp.json();
+      answer = d.text || "Não consegui responder agora.";
+    }
+    box.textContent = answer; convo.push({role: "user", content: q}, {role: "assistant", content: answer});
   } catch (e) {
     if (e && e.code === "not_granted") { $("#tutorBox").hidden = true; }
     else box.textContent = e && e.code === "rate_limited" ? "Muitas perguntas seguidas. Espere um pouco e tente de novo." : "Não consegui responder agora. Tente de novo em instantes.";
@@ -1559,7 +1569,7 @@ async function askTutor(q, label) {
 }
 $("#askF").addEventListener("submit", e => { e.preventDefault(); const q = $("#askIn").value.trim(); if (!q) return; $("#askIn").value = ""; askTutor(q); });
 document.querySelectorAll("[data-h]").forEach(b => b.addEventListener("click", () => { const n = b.dataset.h; askTutor(`Me dê a dica de nível ${n} para o próximo objetivo ainda não concluído da missão, com base no que está na tela. Não entregue a resposta.`, `Dica ${n}`); }));
-(async () => { try { const c = window.claude && await window.claude.use("sample"); if (c) { sample = c; $("#tutorBox").hidden = false; } } catch (e) {} })();
+(async () => { try { const c = window.claude && await window.claude.use("sample"); if (c) sample = c; } catch (e) {} if (sample || TUTOR_API) $("#tutorBox").hidden = false; })();
 
 
 /* ================= TERMINAL LINUX ================= */
