@@ -236,6 +236,9 @@ table.logt tr:hover td{background:#171c20}
     <div class="view examv" id="v-siem" hidden>
       <div id="smWrap"></div>
     </div>
+    <div class="view examv" id="v-crack" hidden>
+      <div id="crWrap"></div>
+    </div>
   </section>
 
   <aside>
@@ -1376,6 +1379,7 @@ const APPS = [
   {id:"sh", ic:"$_", c:"#4ade80", n:"Terminal Linux", r:"Bash: a maioria dos servidores e das ferramentas de segurança roda em Linux."},
   {id:"redes", ic:"◉", c:"#38bdf8", n:"Redes", r:"A base de tudo: IP, portas, protocolos, DNS e firewall — com um desafio de identificar aparelhos pelas portas, como num scan real."},
   {id:"siem", ic:"≋", c:"#a78bfa", n:"Central de Logs", r:"O trabalho do analista SOC: juntar logs de várias fontes, filtrar no meio do ruído e caçar o ataque. Investigação real com correção."},
+  {id:"crack", ic:"#", c:"#fb7185", n:"Quebra de Senhas", r:"Ataque um banco de hashes vazado: dicionário, força bruta, rainbow tables e salting — com SHA-256 de verdade. Atacar pra entender como defender."},
   {id:"prova", ic:"✓", c:"#f472b6", n:"Provas", r:"Teste seu conhecimento SEM nenhuma ajuda — múltipla escolha, com nota e correção no fim. É aqui que você descobre o que realmente sabe."},
   {id:"pk", ic:"≋", c:"#c084fc", n:"Analisador de pacotes", r:"No estilo do Wireshark: ler o tráfego da rede pacote por pacote e achar o que é suspeito."},
   {id:"lg", ic:"▤", c:"#f97316", n:"Central de logs", r:"No estilo de um SIEM (Splunk, Wazuh): onde o SOC investiga alertas e reconstrói um ataque."},
@@ -1387,7 +1391,7 @@ function renderHome() {
   const tot = {}, dn = {};
   Object.entries(MISSIONS).forEach(([k, m]) => { tot[m.tab] = (tot[m.tab] || 0) + m.goals.length; dn[m.tab] = (dn[m.tab] || 0) + (S.done[k] || []).filter(Boolean).length; });
   $("#apps").innerHTML = APPS.map(a => { const on = !!$("#v-" + a.id); const t = tot[a.id] || 0, d = dn[a.id] || 0;
-    const ft = a.id === "prova" ? `<span class="selo on">Disponível</span><span style="font-size:12px;color:var(--mut)">${Object.keys(EXAMS).length} provas</span>` : a.id === "redes" ? `<span class="selo on">Disponível</span><span style="font-size:12px;color:var(--mut)">conceitos + desafio</span>` : a.id === "siem" ? `<span class="selo on">Disponível</span><span style="font-size:12px;color:var(--mut)">investigação real</span>` : on ? `<span class="selo on">Disponível</span><span class="bar2" title="${d}/${t} objetivos"><i style="width:${t ? d / t * 100 : 0}%"></i></span>` : '<span class="selo">Em construção</span>';
+    const ft = a.id === "prova" ? `<span class="selo on">Disponível</span><span style="font-size:12px;color:var(--mut)">${Object.keys(EXAMS).length} provas</span>` : a.id === "redes" ? `<span class="selo on">Disponível</span><span style="font-size:12px;color:var(--mut)">conceitos + desafio</span>` : a.id === "siem" ? `<span class="selo on">Disponível</span><span style="font-size:12px;color:var(--mut)">investigação real</span>` : a.id === "crack" ? `<span class="selo on">Disponível</span><span style="font-size:12px;color:var(--mut)">SHA-256 real</span>` : on ? `<span class="selo on">Disponível</span><span class="bar2" title="${d}/${t} objetivos"><i style="width:${t ? d / t * 100 : 0}%"></i></span>` : '<span class="selo">Em construção</span>';
     return `<button class="app" type="button" data-app="${a.id}" ${on ? "" : "disabled"}><span class="ic" style="color:${a.c};border-color:${a.c}55">${esc(a.ic)}</span><span class="nm">${esc(a.n)}</span><span class="re">${esc(a.r)}</span><span class="ft">${ft}</span></button>`; }).join("");
   $("#trail").innerHTML = TRAIL.map(t => `<div class="pcard"><small>${esc(t[0])}</small><h3>${esc(t[1])}</h3><p>${esc(t[2])}</p></div>`).join("");
   $("#tools").innerHTML = TOOLS.map(t => `<div class="tool"><b>${esc(t[0])}</b><span>${esc(t[1])}</span><em>${esc(t[2])}</em></div>`).join("");
@@ -1406,11 +1410,12 @@ function setView(v) {
   document.querySelectorAll(".tab").forEach(t => t.setAttribute("aria-selected", t.dataset.v === v));
   document.querySelectorAll(".work > .view").forEach(x => x.hidden = x.id !== "v-" + v);
   document.body.classList.toggle("home", v === "home");
-  document.body.classList.toggle("exam", v === "prova" || v === "redes" || v === "siem");
+  document.body.classList.toggle("exam", v === "prova" || v === "redes" || v === "siem" || v === "crack");
   if (v === "home") { renderHome(); window.scrollTo(0, 0); return; }
   if (v === "prova") { renderExamHome(); window.scrollTo(0, 0); return; }
   if (v === "redes") { renderRedesHome(); window.scrollTo(0, 0); return; }
   if (v === "siem") { renderSiemHome(); window.scrollTo(0, 0); return; }
+  if (v === "crack") { renderCrackHome(); window.scrollTo(0, 0); return; }
   if (MISSIONS[S.mission].tab !== v) { S.mission = Object.keys(MISSIONS).find(k => MISSIONS[k].tab === v); renderMission(); }
   if (v === "ps") { psIn.focus(); liveTranslate(psIn.value); } else if (v === "sh") { $("#shIn").focus(); shLive(); } else { src.focus(); pyLive(); if (!py && !loading) loadPy().catch(() => {}); }
 }
@@ -2187,6 +2192,107 @@ $("#v-siem").addEventListener("click", e => {
   const chip = e.target.closest(".chip"); if (chip) { siemAns[+chip.dataset.q] = +chip.dataset.opt; renderSiemInv(); return; }
   if (e.target.id === "smCheck") { scoreSiem(); return; }
   if (e.target.id === "smRetry") { siemAns = {}; renderSiemInv(); return; }
+});
+
+// SHA-256 puro em JS (sem dependência de secure context). Retorna hex.
+function sha256(ascii) {
+  function rightRotate(value, amount) { return (value >>> amount) | (value << (32 - amount)); }
+  var mathPow = Math.pow, maxWord = mathPow(2, 32), result = "";
+  var words = [], asciiBitLength = ascii.length * 8;
+  var hash = sha256.h = sha256.h || [], k = sha256.k = sha256.k || [], primeCounter = k.length;
+  var isComposite = {};
+  for (var candidate = 2; primeCounter < 64; candidate++) {
+    if (!isComposite[candidate]) {
+      for (var i = 0; i < 313; i += candidate) isComposite[i] = candidate;
+      hash[primeCounter] = (mathPow(candidate, 0.5) * maxWord) | 0;
+      k[primeCounter++] = (mathPow(candidate, 1 / 3) * maxWord) | 0;
+    }
+  }
+  ascii += "\x80";
+  while (ascii.length % 64 - 56) ascii += "\x00";
+  for (i = 0; i < ascii.length; i++) {
+    var j = ascii.charCodeAt(i);
+    if (j >> 8) return;
+    words[i >> 2] |= j << ((3 - i) % 4) * 8;
+  }
+  words[words.length] = (asciiBitLength / maxWord) | 0;
+  words[words.length] = asciiBitLength;
+  for (j = 0; j < words.length;) {
+    var w = words.slice(j, j += 16), oldHash = hash;
+    hash = hash.slice(0, 8);
+    for (i = 0; i < 64; i++) {
+      var w15 = w[i - 15], w2 = w[i - 2];
+      var a = hash[0], e = hash[4];
+      var temp1 = hash[7] + (rightRotate(e, 6) ^ rightRotate(e, 11) ^ rightRotate(e, 25)) + ((e & hash[5]) ^ (~e & hash[6])) + k[i] + (w[i] = i < 16 ? w[i] : (w[i - 16] + (rightRotate(w15, 7) ^ rightRotate(w15, 18) ^ (w15 >>> 3)) + w[i - 7] + (rightRotate(w2, 17) ^ rightRotate(w2, 19) ^ (w2 >>> 10))) | 0);
+      var temp2 = (rightRotate(a, 2) ^ rightRotate(a, 13) ^ rightRotate(a, 22)) + ((a & hash[1]) ^ (a & hash[2]) ^ (hash[1] & hash[2]));
+      hash = [(temp1 + temp2) | 0].concat(hash);
+      hash[4] = (hash[4] + temp1) | 0;
+    }
+    for (i = 0; i < 8; i++) hash[i] = (hash[i] + oldHash[i]) | 0;
+  }
+  for (i = 0; i < 8; i++)
+    for (j = 3; j + 1; j--) {
+      var b = (hash[i] >> (j * 8)) & 255;
+      result += ((b < 16) ? 0 : "") + b.toString(16);
+    }
+  return result;
+}
+
+
+/* ============ Laboratório de Quebra de Senhas ============ */
+const CRACK_ACCOUNTS = [
+  { u: "ana", p: "123456" }, { u: "bruno", p: "senha" }, { u: "carlos", p: "qwerty" },
+  { u: "elena", p: "admin" }, { u: "davi", p: "Zx9!tR2@vLq" }
+];
+const WORDLIST = ["123456", "senha", "admin", "qwerty", "12345678", "abc123", "111111", "password", "root", "1234", "iloveyou", "teste", "brasil", "cruzeiro", "gabriel", "102030", "mudar123", "futebol", "amor", "deus"];
+CRACK_ACCOUNTS.forEach(a => a.hash = sha256(a.p));
+const SALTDEMO = [{ u: "ana", p: "123456" }, { u: "frank", p: "123456" }];
+let crackDone = false, saltOn = false, crMsg = "";
+const randSalt = () => { let s = ""; for (let i = 0; i < 8; i++) s += "0123456789abcdef"[Math.floor(Math.random() * 16)]; return s; };
+SALTDEMO.forEach(a => a.salt = randSalt());
+const short = h => h.slice(0, 24) + "…";
+
+function renderCrack() {
+  const cracked = CRACK_ACCOUNTS.filter(a => a.cracked).length;
+  SALTDEMO.forEach(a => a.h = saltOn ? sha256(a.salt + a.p) : sha256(a.p));
+  const same = SALTDEMO[0].h === SALTDEMO[1].h;
+  $("#crWrap").innerHTML = `<div class="sec"><h2>Quebra de Senhas <small>atacar para entender como defender</small></h2>
+  <p class="intro">Um sistema nunca guarda a senha pura — guarda o <b>hash</b> (impressão digital de mão única). Mas um banco de hashes vazou. Vamos ver o que um atacante consegue fazer com ele — e por que senha forte + salt mudam o jogo. Tudo com SHA-256 de verdade, calculado aqui.</p>
+
+  <h3 style="font-family:var(--pix);font-size:13px;margin:18px 0 6px">1 · Banco de dados vazado</h3>
+  <table class="logt"><tr><th>Usuário</th><th>Hash (SHA-256)</th><th>Senha</th></tr>
+  ${CRACK_ACCOUNTS.map(a => `<tr><td>${a.u}</td><td><code style="font-size:11px">${short(a.hash)}</code></td><td>${a.cracked ? `<span class="bad">${esc(a.cracked)}</span>` : crackDone ? '<span class="ok">resistiu</span>' : "<span style=\"color:var(--mut)\">???</span>"}</td></tr>`).join("")}</table>
+  <div class="exbar"><button class="btn" type="button" id="crDict">▶ Rodar ataque de dicionário (${WORDLIST.length} senhas comuns)</button>${crackDone ? `<span style="color:var(--mut)">${cracked} de ${CRACK_ACCOUNTS.length} quebradas</span>` : ""}</div>
+  ${crackDone ? `<p class="intro" style="margin-top:8px">O ataque pegou cada senha comum, calculou o hash dela e comparou com o banco. As fracas caíram <b>na hora</b>. A do <b>davi</b> (<code>Zx9!tR2@vLq</code>) resistiu porque não está em nenhuma lista — é isso que uma senha forte faz.</p>` : ""}
+
+  <h3 style="font-family:var(--pix);font-size:13px;margin:22px 0 6px">2 · Força bruta manual (alvo: hash do davi)</h3>
+  <p class="intro">Força bruta = testar combinações até o hash bater. Tente adivinhar a senha do davi: você digita, o lab calcula o hash e compara. (Spoiler: contra senha forte, na mão é inviável — é esse o ponto.)</p>
+  <div class="exbar"><input id="crGuess" placeholder="tente uma senha…" style="flex:1;min-width:160px;padding:9px 12px;background:#0e1113;border:1px solid #3a3f44;border-radius:8px;color:inherit;font:inherit"><button class="btn" type="button" id="crTry">Testar</button></div>
+  <div id="crGuessRes" style="margin-top:8px">${crMsg}</div>
+
+  <h3 style="font-family:var(--pix);font-size:13px;margin:22px 0 6px">3 · Rainbow tables e salting</h3>
+  <p class="intro">Repare: ana e frank usam a MESMA senha (<code>123456</code>). Veja os hashes deles:</p>
+  <table class="logt"><tr><th>Usuário</th><th>${saltOn ? "Salt" : ""}</th><th>Hash</th></tr>
+  ${SALTDEMO.map(a => `<tr><td>${a.u}</td><td>${saltOn ? `<code style="font-size:11px">${a.salt}</code>` : ""}</td><td><code style="font-size:11px">${short(a.h)}</code></td></tr>`).join("")}</table>
+  <p class="intro">${same ? '⚠️ <span class="bad">Hashes idênticos!</span> Sem salt, senhas iguais geram hashes iguais. Uma <b>rainbow table</b> (tabela gigante de hashes pré-calculados) reverte os dois de uma vez.' : '✅ <span class="ok">Hashes diferentes!</span> Com o salt (um valor aleatório somado antes do hash), a MESMA senha vira hashes diferentes. A rainbow table pré-calculada fica inútil — teria que ser refeita pra cada salt.'}</p>
+  <div class="exbar"><button class="btn" type="button" id="crSalt">${saltOn ? "Desativar salting" : "Ativar salting"}</button></div>
+  ${saltOn ? '<p class="intro" style="margin-top:8px">Importante e honesto: o salt derruba as rainbow tables e deixa cada hash único, mas uma senha fraca <b>ainda</b> cai num ataque de dicionário feito pra aquele usuário. A defesa completa é: <b>salt + senha forte + função de hash lenta</b> (como bcrypt ou argon2), que torna cada tentativa cara demais.</p>' : ""}
+  </div>`;
+  const g = $("#crGuess"); if (g && crMsg) g.focus();
+}
+function renderCrackHome() { crackDone = false; saltOn = false; crMsg = ""; CRACK_ACCOUNTS.forEach(a => a.cracked = null); renderCrack(); }
+$("#v-crack").addEventListener("click", e => {
+  if (e.target.id === "crDict") {
+    CRACK_ACCOUNTS.forEach(a => { a.cracked = WORDLIST.find(w => sha256(w) === a.hash) || null; });
+    crackDone = true; renderCrack(); return;
+  }
+  if (e.target.id === "crTry") {
+    const g = $("#crGuess").value; const davi = CRACK_ACCOUNTS.find(a => a.u === "davi");
+    if (!g) return;
+    crMsg = sha256(g) === davi.hash ? `<span class="ok">✔ Acertou! A senha era "${esc(g)}".</span>` : `<span class="bad">✘ "${esc(g)}" → ${short(sha256(g))} — não bateu.</span> Uma senha de 11 caracteres com símbolos tem trilhões de combinações; na mão, não há chance.`;
+    renderCrack(); return;
+  }
+  if (e.target.id === "crSalt") { saltOn = !saltOn; renderCrack(); return; }
 });
 
 setView("home");
