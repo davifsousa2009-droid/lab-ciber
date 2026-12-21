@@ -2,6 +2,8 @@
 
 Ambiente de treino interativo de cibersegurança, feito para aprender na prática — do conceito ao nível profissional. Tudo roda no navegador, em uma única página (`index.html`), sem instalar nada.
 
+**🔗 Acesse o lab:** https://davifsousa2009-droid.github.io/lab-ciber/
+
 > Projeto de estudo de **Davi Felipe** (Técnico em Informática — SENAI), em pt-BR.
 
 ## O que é
