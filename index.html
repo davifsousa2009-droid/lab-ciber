@@ -156,6 +156,8 @@ table.logt tr:hover td{background:#171c20}
 .app:not([disabled]):hover{border-color:var(--acc);transform:translateY(-2px)}
 .app[disabled]{cursor:default;opacity:.62}
 .app .ic{width:44px;height:44px;display:grid;place-items:center;border-radius:4px;font:700 15px var(--mono);border:1px solid var(--line)}
+.app .ic.icimg{background:#fff;padding:4px;overflow:hidden}
+.app .ic.icimg img{width:100%;height:100%;object-fit:contain;display:block}
 .app .nm{font:400 15px var(--pixel);letter-spacing:.03em}
 .app .re{font-size:14px;color:var(--mut);flex:1}
 .app .ft{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px}
@@ -1380,16 +1382,14 @@ mSel.addEventListener("change", () => { S.mission = mSel.value; save(); renderMi
 
 /* ============ tela inicial ============ */
 const APPS = [
-  {id:"ps", ic:">_", c:"#5b9bd5", n:"PowerShell", r:"O terminal do Windows. Analistas usam para investigar PCs: processos, conexões, contas, arquivos e logs."},
-  {id:"py", ic:"py", c:"#ffd43b", n:"Python", r:"A linguagem nº 1 em segurança: automatiza análises e cria as próprias ferramentas."},
-  {id:"sh", ic:"$_", c:"#4ade80", n:"Terminal Linux", r:"Bash: a maioria dos servidores e das ferramentas de segurança roda em Linux."},
-  {id:"redes", ic:"◉", c:"#38bdf8", n:"Redes", r:"A base de tudo: IP, portas, protocolos, DNS e firewall — com um desafio de identificar aparelhos pelas portas, como num scan real."},
-  {id:"siem", ic:"≋", c:"#a78bfa", n:"Central de Logs", r:"O trabalho do analista SOC: juntar logs de várias fontes, filtrar no meio do ruído e caçar o ataque. Investigação real com correção."},
-  {id:"crack", ic:"#", c:"#fb7185", n:"Quebra de Senhas", r:"Ataque um banco de hashes vazado: dicionário, força bruta, rainbow tables e salting — com SHA-256 de verdade. Atacar pra entender como defender."},
-  {id:"pentest", ic:">_", c:"#4ade80", n:"Terminal de Pentest", r:"As ferramentas de verdade por linha de comando: nmap, hashcat, john, hydra, tcpdump. O lab inteiro no terminal, como um profissional usa."},
+  {id:"ps", ic:">_", img:"img/powershell.png", c:"#5b9bd5", n:"PowerShell", r:"O terminal do Windows. Analistas usam para investigar PCs: processos, conexões, contas, arquivos e logs."},
+  {id:"py", ic:"py", img:"img/python.png", c:"#ffd43b", n:"Python", r:"A linguagem nº 1 em segurança: automatiza análises e cria as próprias ferramentas."},
+  {id:"sh", ic:"$_", img:"img/linux.png", c:"#4ade80", n:"Terminal Linux", r:"Bash: a maioria dos servidores e das ferramentas de segurança roda em Linux."},
+  {id:"redes", ic:"◉", img:"img/redes.png", c:"#38bdf8", n:"Redes", r:"A base de tudo: IP, portas, protocolos, DNS e firewall — com um desafio de identificar aparelhos pelas portas, como num scan real."},
+  {id:"siem", ic:"≋", img:"img/siem.png", c:"#a78bfa", n:"Central de Logs", r:"O trabalho do analista SOC: juntar logs de várias fontes, filtrar no meio do ruído e caçar o ataque. Investigação real com correção."},
+  {id:"crack", ic:"#", img:"img/crack.png", c:"#fb7185", n:"Quebra de Senhas", r:"Ataque um banco de hashes vazado: dicionário, força bruta, rainbow tables e salting — com SHA-256 de verdade. Atacar pra entender como defender."},
+  {id:"pentest", ic:">_", img:"img/pentest.png", c:"#4ade80", n:"Terminal de Pentest", r:"As ferramentas de verdade por linha de comando: nmap, hashcat, john, hydra, tcpdump. O lab inteiro no terminal, como um profissional usa."},
   {id:"prova", ic:"✓", c:"#f472b6", n:"Provas", r:"Teste seu conhecimento SEM nenhuma ajuda — múltipla escolha, com nota e correção no fim. É aqui que você descobre o que realmente sabe."},
-  {id:"pk", ic:"≋", c:"#c084fc", n:"Analisador de pacotes", r:"No estilo do Wireshark: ler o tráfego da rede pacote por pacote e achar o que é suspeito."},
-  {id:"lg", ic:"▤", c:"#f97316", n:"Central de logs", r:"No estilo de um SIEM (Splunk, Wazuh): onde o SOC investiga alertas e reconstrói um ataque."},
   {id:"vb", ic:"▣", c:"#38bdf8", n:"Laboratório VirtualBox", r:"Guias para montar sua rede isolada com VMs leves e praticar ataque e defesa com segurança."}
 ];
 const TRAIL = [["dez/2026 a jun/2027","1 · Fundamentos","PowerShell, Terminal Linux e redes. Saber o que é normal num sistema."],["jul a dez/2027","2 · Programação e web","Python, automação e como a web funciona por dentro."],["jan a jun/2028","3 · Segurança na prática","Ataques mais comuns, rastros que deixam, logs, pacotes e defesa."],["jul a dez/2028","4 · Lab e certificação","Laboratório no VirtualBox, metodologia profissional e certificação."]];
@@ -1399,7 +1399,8 @@ function renderHome() {
   Object.entries(MISSIONS).forEach(([k, m]) => { tot[m.tab] = (tot[m.tab] || 0) + m.goals.length; dn[m.tab] = (dn[m.tab] || 0) + (S.done[k] || []).filter(Boolean).length; });
   $("#apps").innerHTML = APPS.map(a => { const on = !!$("#v-" + a.id); const t = tot[a.id] || 0, d = dn[a.id] || 0;
     const ft = a.id === "prova" ? `<span class="selo on">Disponível</span><span style="font-size:12px;color:var(--mut)">${Object.keys(EXAMS).length} provas</span>` : a.id === "redes" ? `<span class="selo on">Disponível</span><span style="font-size:12px;color:var(--mut)">conceitos + desafio</span>` : a.id === "siem" ? `<span class="selo on">Disponível</span><span style="font-size:12px;color:var(--mut)">investigação real</span>` : a.id === "crack" ? `<span class="selo on">Disponível</span><span style="font-size:12px;color:var(--mut)">SHA-256 real</span>` : a.id === "pentest" ? `<span class="selo on">Disponível</span><span style="font-size:12px;color:var(--mut)">nmap · hashcat · tcpdump</span>` : on ? `<span class="selo on">Disponível</span><span class="bar2" title="${d}/${t} objetivos"><i style="width:${t ? d / t * 100 : 0}%"></i></span>` : '<span class="selo">Em construção</span>';
-    return `<button class="app" type="button" data-app="${a.id}" ${on ? "" : "disabled"}><span class="ic" style="color:${a.c};border-color:${a.c}55">${esc(a.ic)}</span><span class="nm">${esc(a.n)}</span><span class="re">${esc(a.r)}</span><span class="ft">${ft}</span></button>`; }).join("");
+    const icon = a.img ? `<span class="ic icimg" style="border-color:${a.c}55"><img src="${a.img}" alt="" loading="lazy"></span>` : `<span class="ic" style="color:${a.c};border-color:${a.c}55">${esc(a.ic)}</span>`;
+    return `<button class="app" type="button" data-app="${a.id}" ${on ? "" : "disabled"}>${icon}<span class="nm">${esc(a.n)}</span><span class="re">${esc(a.r)}</span><span class="ft">${ft}</span></button>`; }).join("");
   $("#trail").innerHTML = TRAIL.map(t => `<div class="pcard"><small>${esc(t[0])}</small><h3>${esc(t[1])}</h3><p>${esc(t[2])}</p></div>`).join("");
   $("#tools").innerHTML = TOOLS.map(t => `<div class="tool"><b>${esc(t[0])}</b><span>${esc(t[1])}</span><em>${esc(t[2])}</em></div>`).join("");
   const allD = Object.values(dn).reduce((a, b) => a + b, 0);
