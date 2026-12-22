@@ -239,7 +239,17 @@ table.logt tr:hover td{background:#171c20}
       <div id="exResult" hidden></div>
     </div>
     <div class="view redesv" id="v-redes" hidden>
-      <div id="rdHome"></div>
+      <div id="rdConcepts"></div>
+      <div id="rdTerm">
+        <h3 style="font-family:var(--pix);font-size:14px;margin:18px 0 6px">Console de Rede · pratique no terminal</h3>
+        <p class="intro">Aqui você roda comandos de rede DE VERDADE pra aprender a identificar o seu IP, o gateway, o DNS e quem está na rede. Siga a missão de reconhecimento abaixo.</p>
+        <div id="netMission"></div>
+        <div class="win" style="margin-top:10px">
+          <div class="winbar"><span class="ico" style="background:#0b2534;color:#38bdf8">◉</span><span>davi@lab: ~</span><span class="sp"></span><span class="wb"><span>&mdash;</span><span>&#9744;</span><span>&#10005;</span></span></div>
+          <div class="ps lx" id="netT"><pre id="netOut"></pre><div class="line"><span class="pr" id="netPrompt">davi@lab:~$</span><input id="netIn" autocomplete="off" spellcheck="false" aria-label="Console de rede"></div></div>
+        </div>
+      </div>
+      <div id="rdScanWrap"></div>
     </div>
     <div class="view examv" id="v-siem" hidden>
       <div id="smWrap"></div>
@@ -2111,14 +2121,16 @@ const NETDEV = [
 let scanAns = {};
 function renderRedesHome() {
   scanAns = {};
-  $("#rdHome").innerHTML = `<div class="sec"><h2>Redes <small>a base de tudo</small></h2>
-    <p class="intro">Cibersegurança é, no fundo, proteger o que trafega na rede. Aqui você aprende os fundamentos e depois pratica identificando aparelhos pelas portas — como num scan real.</p>
+  $("#rdConcepts").innerHTML = `<div class="sec"><h2>Redes <small>a base de tudo</small></h2>
+    <p class="intro">Cibersegurança é, no fundo, proteger o que trafega na rede. Aqui você aprende os fundamentos, pratica no terminal de verdade e depois identifica aparelhos pelas portas.</p>
     <h3 style="font-family:var(--pix);font-size:14px;margin:18px 0 6px">Conceitos</h3>
-    ${NETLESSONS.map(l => `<details class="lesson"><summary>${esc(l.t)}</summary><div class="lbody">${l.b}</div></details>`).join("")}
-    <h3 style="font-family:var(--pix);font-size:14px;margin:24px 0 6px">Desafio prático · Scanner de Rede</h3>
+    ${NETLESSONS.map(l => `<details class="lesson"><summary>${esc(l.t)}</summary><div class="lbody">${l.b}</div></details>`).join("")}</div>`;
+  $("#rdScanWrap").innerHTML = `<div class="sec"><h3 style="font-family:var(--pix);font-size:14px;margin:18px 0 6px">Desafio prático · Scanner de Rede</h3>
     <p class="intro">Você escaneou uma rede e achou 6 aparelhos, cada um com suas portas abertas. Descubra o que é cada um — igual você fez na sua rede de verdade. Consulte a tabela de portas acima se precisar.</p>
     <button class="btn" type="button" id="rdStart">▶ Iniciar o scanner</button>
     <div id="rdScan"></div></div>`;
+  renderNetHome();
+  renderNetMission();
 }
 function renderScan() {
   $("#rdScan").innerHTML = `<div style="margin-top:16px">${NETDEV.map((d, i) => `<div class="item"><div><b>${d.ip}</b> · portas abertas: <code>${d.ports.join(", ")}</code></div>
@@ -2464,6 +2476,135 @@ function ptCheck(cmd) {
   if (changed) { done.sort((a, b) => a - b); save(); renderPtMission(); }
 }
 $("#ptMission").addEventListener("change", e => { if (e.target.id === "ptSel") { ptMid = e.target.value; renderPtMission(); } });
+
+/* ============ Console de Rede (terminal) ============ */
+const NET = {
+  ip: "192.168.1.42", mask: "24", gw: "192.168.1.1", dns1: "192.168.1.1", dns2: "8.8.8.8",
+  mac: "de:ad:be:ef:01:42", host: "lab-pc"
+};
+const NET_NEIGH = [
+  ["192.168.1.1", "a4:2b:b0:10:20:30", "roteador"],
+  ["192.168.1.10", "bc:ad:28:aa:bb:cc", "camera"],
+  ["192.168.1.20", "3c:22:fb:40:50:60", "pc-windows"],
+  ["192.168.1.40", "08:00:27:11:22:33", "servidor"]
+];
+const NET_DNS = { "google.com": "142.250.219.78", "roteador.local": "192.168.1.1", "camera.local": "192.168.1.10", "servidor.local": "192.168.1.40", "github.com": "140.82.121.3" };
+let netHist = [], netHi = -1;
+const netOutEl = () => $("#netOut");
+function netPrint(h) { netOutEl().insertAdjacentHTML("beforeend", h); }
+const NET_BANNER = `<span class="u">Console de Rede — Lab Ciber (simulado, dados fictícios)</span>
+Digite <b>help</b> para ver os comandos. Comece com <b>ip a</b> para ver o seu IP.
+
+`;
+function renderNetHome() { netOutEl().innerHTML = NET_BANNER; }
+
+function netExec(line) {
+  const cmd = line.trim();
+  netPrint(`<span class="pr">davi@lab:~$</span> ${esc(line)}\n`);
+  if (cmd) { netHist.push(cmd); netHi = -1; }
+  const low = cmd.toLowerCase(); const parts = cmd.split(/\s+/); const arg = parts.slice(1).join(" ");
+  let out = "";
+  if (!cmd) { }
+  else if (low === "help") out = `Comandos:
+  <b>ip a</b> / <b>ifconfig</b>        mostra as placas de rede e o SEU IP
+  <b>ip route</b> / <b>route</b>       mostra o gateway (saída da rede)
+  <b>cat /etc/resolv.conf</b>  mostra os servidores DNS
+  <b>nslookup</b> &lt;dominio&gt;       traduz um nome em IP (DNS)
+  <b>arp -a</b> / <b>ip neigh</b>      mostra os vizinhos (quem está na rede)
+  <b>ping</b> &lt;host&gt;              testa se um host responde
+  <b>traceroute</b> &lt;host&gt;        mostra o caminho (saltos) até um host
+  <b>ss -tunl</b> / <b>netstat</b>     portas abertas nesta máquina
+  <b>hostname</b>, <b>clear</b>`;
+  else if (low === "clear") { netOutEl().innerHTML = ""; return; }
+  else if (low === "hostname") out = NET.host;
+  else if (/^(ip\s+a(ddr)?|ifconfig)\b/.test(low)) out =
+`1: lo: &lt;LOOPBACK,UP&gt; mtu 65536
+    inet 127.0.0.1/8 scope host lo
+2: eth0: &lt;BROADCAST,MULTICAST,UP,LOWER_UP&gt; mtu 1500
+    link/ether ${NET.mac} brd ff:ff:ff:ff:ff:ff
+    inet <b>${NET.ip}/${NET.mask}</b> brd 192.168.1.255 scope global eth0
+<span class="u">↑ O SEU IP é ${NET.ip} e a máscara /${NET.mask} (255.255.255.0).</span>`;
+  else if (/^(ip\s+r(oute)?|route)\b/.test(low)) out =
+`default via <b>${NET.gw}</b> dev eth0
+192.168.1.0/24 dev eth0 proto kernel scope link src ${NET.ip}
+<span class="u">↑ "default via ${NET.gw}" = esse é o GATEWAY (a saída pra internet).</span>`;
+  else if (/cat\s+\/etc\/resolv\.conf/.test(low) || low === "resolvectl" || /^cat\s+resolv\.conf/.test(low)) out =
+`# arquivo de configuração do DNS
+nameserver ${NET.dns1}
+nameserver ${NET.dns2}
+<span class="u">↑ Esses são os servidores DNS que traduzem nomes em IPs.</span>`;
+  else if (/^(nslookup|dig|host)\b/.test(low)) {
+    const dom = (arg.split(/\s+/)[0] || "").toLowerCase();
+    if (!dom) out = `uso: nslookup &lt;dominio&gt;  (ex.: nslookup google.com)`;
+    else if (NET_DNS[dom]) out = `Server:\t${NET.dns1}\nAddress:\t${NET.dns1}#53\n\nResposta não-autoritativa:\nName:\t${dom}\nAddress: <b>${NET_DNS[dom]}</b>\n<span class="u">↑ O DNS traduziu ${dom} no IP ${NET_DNS[dom]}.</span>`;
+    else out = `** server can't find ${esc(dom)}: NXDOMAIN  (nome não existe)`;
+  }
+  else if (/^(arp(\s+-a)?|ip\s+neigh)\b/.test(low)) out =
+    NET_NEIGH.map(n => `${n[2]} (${n[0]}) at ${n[1]} [ether] on eth0`).join("\n") +
+    `\n<span class="u">↑ Esses são os aparelhos vizinhos na sua rede local.</span>`;
+  else if (/^ping\b/.test(low)) {
+    const t = arg.split(/\s+/)[0] || "";
+    const known = t === NET.gw || t === NET.ip || NET_NEIGH.some(n => n[0] === t) || Object.values(NET_DNS).includes(t) || /google|github/.test(t);
+    if (!t) out = `uso: ping &lt;host&gt;`;
+    else if (known) out = `PING ${esc(t)} 56 bytes de dados\n64 bytes de ${esc(t)}: icmp_seq=1 ttl=64 tempo=0.8 ms\n64 bytes de ${esc(t)}: icmp_seq=2 ttl=64 tempo=0.7 ms\n64 bytes de ${esc(t)}: icmp_seq=3 ttl=64 tempo=0.9 ms\n--- ${esc(t)} estatísticas ---\n3 pacotes transmitidos, 3 recebidos, 0% de perda`;
+    else out = `PING ${esc(t)}\n--- ${esc(t)} estatísticas ---\n3 pacotes transmitidos, 0 recebidos, 100% de perda (host não respondeu)`;
+  }
+  else if (/^(traceroute|tracert)\b/.test(low)) {
+    const t = arg.split(/\s+/)[0] || "";
+    const dst = NET_DNS[t.toLowerCase()] || t || "142.250.219.78";
+    if (!t) out = `uso: traceroute &lt;host&gt;`;
+    else out = `traceroute para ${esc(t)} (${dst}), 30 saltos no máximo\n 1  ${NET.gw}  0.9 ms   &lt;- seu gateway\n 2  10.12.0.1 (provedor)  8 ms\n 3  200.149.11.20  15 ms\n 4  ${dst}  22 ms   &lt;- destino\n<span class="u">↑ Cada linha é um "salto" (roteador) no caminho até o destino.</span>`;
+  }
+  else if (/^(ss|netstat)\b/.test(low)) out =
+`Netid  Estado   Local            Porta\ntcp    LISTEN   0.0.0.0          22  (ssh)\ntcp    LISTEN   0.0.0.0          631 (impressão)\n<span class="u">↑ Portas que ESTA máquina deixa abertas aguardando conexão.</span>`;
+  else out = `${esc(parts[0] || "")}: comando não encontrado. Digite 'help'.`;
+  if (out) netPrint(out + "\n\n");
+  netCheck(cmd, out);
+  netOutEl().scrollTop = netOutEl().scrollHeight;
+  $("#netT").scrollTop = $("#netT").scrollHeight;
+}
+
+/* missões de reconhecimento de rede */
+const NETMISSIONS = {
+  recon: {
+    n: "Reconhecimento de rede", intro: "Aprenda a mapear uma rede como um profissional: descubra seu IP, o gateway, o DNS, resolva um nome, veja os vizinhos e teste a conexão. Siga na ordem.",
+    ph: [
+      ["Descubra o SEU endereço IP (e a máscara)", "O comando mostra as placas de rede. Procure o 'inet' da eth0.", (c, o) => /^(ip\s+a(ddr)?|ifconfig)\b/i.test(c) && o.includes(NET.ip)],
+      ["Descubra o gateway (a saída da rede)", "Veja a tabela de rotas. A linha 'default via ...' é o gateway.", (c, o) => /^(ip\s+r(oute)?|route)\b/i.test(c) && /default via/i.test(o)],
+      ["Descubra qual servidor DNS você usa", "O DNS fica num arquivo de configuração em /etc.", (c, o) => /resolv\.conf/i.test(c) && /nameserver/i.test(o)],
+      ["Traduza um nome de domínio em IP (DNS)", "Use nslookup (ou dig) com um domínio, ex.: nslookup google.com", (c, o) => /^(nslookup|dig|host)\s+\S/i.test(c) && /Address:.*\d+\.\d+\.\d+\.\d+/i.test(o)],
+      ["Veja quem está na sua rede local", "A tabela ARP lista os vizinhos (IP + MAC).", (c, o) => /^(arp|ip\s+neigh)\b/i.test(c) && /192\.168\.1\.\d+/.test(o)],
+      ["Teste se o gateway responde (ping)", "Pingue o IP do gateway que você descobriu.", (c, o) => /^ping\s+192\.168\.1\.1\b/i.test(c) && /recebidos/i.test(o)],
+      ["Trace a rota até um site (traceroute)", "Use traceroute com um domínio, ex.: traceroute google.com", (c, o) => /^(traceroute|tracert)\s+\S/i.test(c) && /salto/i.test(o)]
+    ]
+  }
+};
+let netMid = "recon";
+function renderNetMission() {
+  S.netDone = S.netDone || {}; const done = S.netDone[netMid] = S.netDone[netMid] || [];
+  const m = NETMISSIONS[netMid]; const all = done.length >= m.ph.length;
+  const nextIdx = m.ph.findIndex((_, i) => !done.includes(i));
+  $("#netMission").innerHTML = `<div class="ptm">
+    <div class="exbar"><b style="color:#38bdf8;font-family:var(--pix);font-size:12px">MISSÃO</b> <span>${esc(m.n)}</span><span class="sp"></span><span style="color:var(--mut)">${done.length}/${m.ph.length}</span></div>
+    <p class="intro" style="margin:6px 0 8px">${esc(m.intro)}</p>
+    <ul class="ptgoals">${m.ph.map((p, i) => { const d = done.includes(i); const active = !d && i === nextIdx; return `<li class="${d ? "done" : ""}">${d ? "✅" : "⬜"} ${esc(p[0])}${active ? `<div class="hint">💡 ${esc(p[1])}</div>` : ""}</li>`; }).join("")}</ul>
+    ${all ? `<p class="ok" style="font-family:var(--pix);font-size:13px">🏁 Reconhecimento concluído! Você sabe mapear uma rede.</p>` : ""}</div>`;
+}
+function netCheck(cmd, out) {
+  S.netDone = S.netDone || {}; const done = S.netDone[netMid] = S.netDone[netMid] || [];
+  const m = NETMISSIONS[netMid]; let changed = false;
+  m.ph.forEach((p, i) => { if (!done.includes(i)) { try { if (p[2](cmd, out)) { done.push(i); changed = true; } } catch (e) {} } });
+  if (changed) { done.sort((a, b) => a - b); save(); renderNetMission(); }
+}
+(function () {
+  const netIn = $("#netIn");
+  netIn.addEventListener("keydown", e => {
+    if (e.key === "Enter") { const v = netIn.value; netIn.value = ""; netExec(v); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); if (!netHist.length) return; netHi = netHi < 0 ? netHist.length - 1 : Math.max(0, netHi - 1); netIn.value = netHist[netHi]; }
+    else if (e.key === "ArrowDown") { e.preventDefault(); if (netHi < 0) return; netHi++; if (netHi >= netHist.length) { netHi = -1; netIn.value = ""; } else netIn.value = netHist[netHi]; }
+  });
+  $("#netT").addEventListener("click", () => { if (!getSelection().toString()) netIn.focus(); });
+})();
 
 setView("home");
 }
