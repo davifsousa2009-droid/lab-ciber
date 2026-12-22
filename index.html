@@ -288,6 +288,7 @@ table.logt tr:hover td{background:#171c20}
         <button class="btn gh" type="button" data-h="1">Dica 1 · conceito</button>
         <button class="btn gh" type="button" data-h="2">Dica 2 · ferramenta</button>
         <button class="btn gh" type="button" data-h="3">Dica 3 · estrutura</button>
+        <button class="btn gh" type="button" id="fixHint" title="Dica pronta, sem depender da IA">💡 Dica fixa</button>
       </div>
       <div class="chat" id="chat"></div>
       <form class="ask" id="askF"><input id="askIn" placeholder="Pergunte sobre o que está na tela" autocomplete="off"><button class="btn" type="submit">Enviar</button></form>
@@ -1657,6 +1658,20 @@ async function askTutor(q, label) {
 }
 $("#askF").addEventListener("submit", e => { e.preventDefault(); const q = $("#askIn").value.trim(); if (!q) return; $("#askIn").value = ""; askTutor(q); });
 document.querySelectorAll("[data-h]").forEach(b => b.addEventListener("click", () => { const n = b.dataset.h; askTutor(`Me dê a dica de nível ${n} para o próximo objetivo ainda não concluído da missão, com base no que está na tela. Não entregue a resposta.`, `Dica ${n}`); }));
+function fixedHint() {
+  const m = MISSIONS[S.mission]; const done = S.done[S.mission] || [];
+  const idx = m.goals.findIndex((g, i) => !done[i]);
+  addMsg("me", "💡 Dica fixa");
+  if (idx < 0) { addMsg("ai", "Todos os objetivos desta missão já estão concluídos! 🎉 Escolha a próxima missão no menu."); return; }
+  const label = m.goals[idx][0];
+  const cmd = (label.match(/\(([^)]+)\)/) || [])[1] || "";
+  const help = m.tab === "sh" ? "Precisa do manual? Digite  man <comando>" : m.tab === "ps" ? "Precisa do manual? Digite  Get-Help <comando>" : "Lembre: só escrever não basta — clique em Executar pra ver o resultado na tela.";
+  let tip = `Foque neste objetivo agora:\n➡️ ${label}`;
+  if (cmd) tip += `\n\nPista: ${cmd}. Monte o comando por conta própria.`;
+  tip += `\n${help}`;
+  addMsg("ai", tip);
+}
+$("#fixHint").addEventListener("click", fixedHint);
 (async () => { try { const c = window.claude && await window.claude.use("sample"); if (c) sample = c; } catch (e) {} if (sample || TUTOR_API) $("#tutorBox").hidden = false; })();
 
 
