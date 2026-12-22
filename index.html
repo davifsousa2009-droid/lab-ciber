@@ -2410,6 +2410,23 @@ const PT_PCAP = `tcpdump: listening on eth0, link-type EN10MB (Ethernet)
 Lição: em HTTP a senha trafega aberta e qualquer um na rede intercepta.
 Em HTTPS/TLS, mesmo capturando o pacote, o conteúdo está cifrado.`;
 
+/* ---- Auditoria de Wi-Fi (autorizada) — suíte Aircrack-ng ---- */
+const PT_WIFI = { essid: "TOTALNET_5G", bssid: "AA:BB:CC:11:22:33", ch: "6", cli: "BB:CC:DD:44:55:66", pass: "brasil2024" };
+const WIFIWORDS = ["123456789", "qwertyuiop", "senha123", "totalnet01", "vizinho2023", "brasil2024", "1q2w3e4r5t"];
+const PT_AUTH = `TERMO DE AUTORIZAÇÃO PARA TESTE DE SEGURANÇA (PENTEST)
+
+Eu, responsável pela rede "${PT_WIFI.essid}" (vizinho do analista),
+autorizo Davi Felipe a realizar um teste de segurança na minha rede
+Wi-Fi — incluindo captura de tráfego e tentativa de quebra da senha —
+só para fins educacionais, apenas nesta rede, com o compromisso de
+trocar a senha logo depois do teste.
+
+Assinado: [vizinho], morador ao lado.
+----------------------------------------------------------------
+SEM um termo igual a este, assinado por quem é dono da rede, fazer
+isso em qualquer Wi-Fi é CRIME (invasão de dispositivo informático —
+Lei 12.737/2012), mesmo só por curiosidade ou para "testar".`;
+
 function ptExec(line) {
   const cmd = line.trim();
   ptPrint(`<span class="pr">root@kali:~#</span> ${ptEsc(line)}\n`);
@@ -2427,15 +2444,21 @@ function ptExec(line) {
   <b>hydra</b> ...               força bruta de login (demo)
   <b>tcpdump</b>                 captura pacotes da rede (intercepta HTTP)
   <b>sha256sum</b> &lt;texto&gt;      calcula o hash SHA-256 de um texto
+  <b>airmon-ng start</b> &lt;iface&gt;  ativa o modo monitor (ex.: wlan0)
+  <b>airodump-ng</b> &lt;iface&gt;      escaneia/captura redes Wi-Fi no ar
+  <b>aireplay-ng</b> --deauth ...  força a reconexão de um aparelho
+  <b>aircrack-ng</b> -w ... -b ... quebra a senha de uma captura .cap
   <b>whoami</b>, <b>clear</b></br>Tudo é simulado e para uso ético — só na sua própria rede/lab.`;
       break;
-    case "ls": out = `alvos.txt  captura.pcap  hashes.txt  rockyou.txt`; break;
+    case "ls": out = `alvos.txt  autorizacao.txt  captura.pcap  hashes.txt  rockyou.txt  wifiwords.txt`; break;
     case "whoami": out = `root`; break;
     case "clear": ptOutEl().innerHTML = ""; return;
     case "cat":
       if (/hashes\.txt/.test(arg)) out = CRACK_ACCOUNTS.map(a => `${a.u}:${a.hash}`).join("\n");
       else if (/rockyou\.txt/.test(arg)) out = WORDLIST.join("\n") + `\n... (wordlist com ${WORDLIST.length} senhas comuns)`;
       else if (/alvos\.txt/.test(arg)) out = NETDEV.map(d => `${d.ip}`).join("\n");
+      else if (/autorizacao\.txt/.test(arg)) out = PT_AUTH;
+      else if (/wifiwords?\.txt/.test(arg)) out = WIFIWORDS.join("\n") + `\n... (wordlist específica de Wi-Fi, ${WIFIWORDS.length} senhas)`;
       else if (!arg) out = `cat: falta o nome do arquivo. Ex.: cat hashes.txt`;
       else out = `cat: ${ptEsc(arg)}: arquivo não encontrado (tente 'ls')`;
       break;
@@ -2448,6 +2471,49 @@ function ptExec(line) {
       if (!arg) out = `uso: sha256sum &lt;texto&gt;`;
       else out = `${sha256(arg)}  (${ptEsc(arg)})`;
       break;
+    case "airmon-ng": {
+      const sub = rest[0];
+      if (sub === "start" && rest[1]) {
+        S.pt = S.pt || {}; S.pt.mon = true; save();
+        out = `Found 2 processes that could cause trouble.\n  PID Name\n  612 NetworkManager\n  891 wpa_supplicant\n\n\t(mac80211 monitor mode vif enabled for [phy0]${ptEsc(rest[1])} on [phy0]${ptEsc(rest[1])}mon)\n\t(mac80211 station mode vif disabled for [phy0]${ptEsc(rest[1])})`;
+      } else if (sub === "check") out = `PID Name\n  612 NetworkManager\n  891 wpa_supplicant\n(rode 'airmon-ng check kill' ou direto 'airmon-ng start wlan0')`;
+      else out = `uso: airmon-ng start &lt;interface&gt;   (ex.: airmon-ng start wlan0)`;
+      break;
+    }
+    case "airodump-ng": {
+      if (!/wlan0mon\b/i.test(arg)) { out = `airodump-ng: informe a interface em modo monitor (wlan0mon).`; break; }
+      if (!(S.pt && S.pt.mon)) { out = `wlan0mon: No such device — ative o modo monitor primeiro: airmon-ng start wlan0`; break; }
+      const cArg = arg.match(/-c\s*(\d+)/), bArg = arg.match(/--bssid\s+([0-9A-Fa-f:]+)/i), wArg = arg.match(/-w\s+(\S+)/);
+      if (!cArg && !bArg) {
+        out = `CH ${PT_WIFI.ch} ][ Elapsed: 8 s ]\n\nBSSID              PWR Beacons #Data CH  ENC  CIPHER AUTH ESSID\n${PT_WIFI.bssid}  -41      22      0  ${PT_WIFI.ch}  WPA2 CCMP   PSK  ${PT_WIFI.essid}\nDE:AD:BE:EF:00:11  -67      15      0  11  WPA2 CCMP   PSK  REDE_VIZINHA_2\n\nBSSID              STATION            PWR  Rate  Lost  Frames\n${PT_WIFI.bssid}  ${PT_WIFI.cli}  -55  0 - 1   0    12\n\nDica: o alvo autorizado é ${PT_WIFI.essid} — BSSID ${PT_WIFI.bssid}, canal ${PT_WIFI.ch}.`;
+        break;
+      }
+      if (!cArg || !bArg) { out = `airodump-ng: faltou -c &lt;canal&gt; ou --bssid &lt;mac&gt; para focar num alvo específico.`; break; }
+      if (bArg[1].toUpperCase() !== PT_WIFI.bssid) { out = `CH ${ptEsc(cArg[1])} ]\nNenhum pacote desse BSSID visto no ar. Confira o endereço com o scan geral: airodump-ng wlan0mon`; break; }
+      S.pt = S.pt || {}; S.pt.cap = true; save();
+      if (S.pt.deauth) out = `CH ${PT_WIFI.ch} ][ Elapsed: 24 s ]\n\nBSSID              PWR RXQ Beacons #Data CH  ENC  CIPHER AUTH ESSID\n${PT_WIFI.bssid}  -40  87    140    6  ${PT_WIFI.ch}  WPA2 CCMP   PSK  ${PT_WIFI.essid}\n\n<span class="e">[ WPA handshake: ${PT_WIFI.bssid} ]</span>\nSalvo em ${wArg ? ptEsc(wArg[1]) : "captura"}-01.cap`;
+      else out = `CH ${PT_WIFI.ch} ][ Elapsed: 12 s ]\n\nBSSID              PWR RXQ Beacons #Data CH  ENC  CIPHER AUTH ESSID\n${PT_WIFI.bssid}  -40  87     40    0  ${PT_WIFI.ch}  WPA2 CCMP   PSK  ${PT_WIFI.essid}\n\nBSSID              STATION            PWR  Rate  Lost  Frames\n${PT_WIFI.bssid}  ${PT_WIFI.cli}  -54  0 - 1   0    18\n\n(nenhum handshake ainda — o aparelho já está conectado e não vai se autenticar de novo sozinho.\nForce uma reconexão, em outro terminal: aireplay-ng --deauth 5 -a ${PT_WIFI.bssid} wlan0mon)`;
+      break;
+    }
+    case "aireplay-ng": {
+      const nArg = arg.match(/--deauth\s+(\d+)/), aArg = arg.match(/-a\s+([0-9A-Fa-f:]+)/i);
+      if (!nArg) { out = `uso: aireplay-ng --deauth &lt;qtde&gt; -a &lt;bssid&gt; wlan0mon`; break; }
+      if (!(S.pt && S.pt.mon)) { out = `wlan0mon: No such device — ative o modo monitor primeiro.`; break; }
+      if (!aArg || aArg[1].toUpperCase() !== PT_WIFI.bssid) { out = `aireplay-ng: esse BSSID não foi visto no ar. Confira com airodump-ng wlan0mon.`; break; }
+      S.pt = S.pt || {}; S.pt.deauth = true; save();
+      const n = nArg[1];
+      out = `21:14:0${n % 9 || 1} Waiting for beacon frame (BSSID: ${PT_WIFI.bssid}) on channel ${PT_WIFI.ch}\nSending ${n * 2} directed DeAuth (code 7). STMAC: [${PT_WIFI.cli}] [ ${n}|${n} ACKs]\n\n(o aparelho vai se reconectar sozinho — rode de novo a captura com airodump-ng pra confirmar o handshake)`;
+      break;
+    }
+    case "aircrack-ng": {
+      const bArg = arg.match(/-b\s+([0-9A-Fa-f:]+)/i), wArg = arg.match(/-w\s+(\S+)/);
+      if (!wArg || !bArg || !/captura/.test(arg)) { out = `uso: aircrack-ng -w &lt;wordlist&gt; -b &lt;bssid&gt; &lt;arquivo.cap&gt;`; break; }
+      if (!(S.pt && S.pt.cap && S.pt.deauth)) { out = `aircrack-ng: nenhum handshake válido no arquivo. Capture com airodump-ng (-c/--bssid/-w) e force a reconexão com aireplay-ng --deauth antes.`; break; }
+      if (bArg[1].toUpperCase() !== PT_WIFI.bssid) { out = `aircrack-ng: esse BSSID não bate com o do arquivo de captura.`; break; }
+      const idx = WIFIWORDS.indexOf(PT_WIFI.pass);
+      out = `Aircrack-ng 1.7\n\n   [00:00:0${idx + 1}] ${(idx + 1) * 731} keys tested (731.00 k/s)\n\n<span class="e">KEY FOUND! [ ${PT_WIFI.pass} ]</span>\n\nMaster Key     : 8A 3F 5C 9E ... (fictício)\nTransient Key  : 5C 9E 8A 3F ... (fictício)\nEAPOL HMAC     : 9D 12 44 67 ... (fictício)\n\n<span class="u">Senha de ${PT_WIFI.pass.length} caracteres, só letras e números minúsculos — caiu em ${idx + 1} tentativas. Avise seu vizinho: WPA3 e uma senha com símbolos e 16+ caracteres resistiriam muito mais.</span>`;
+      break;
+    }
     default:
       out = `${ptEsc(c)}: comando não encontrado. Digite 'help' para ver os comandos.`;
   }
@@ -2486,6 +2552,17 @@ const PTMISSIONS = {
       ["Abra a wordlist de senhas comuns", "O arquivo famoso é o rockyou.txt", c => /^cat\s+rockyou\.txt/.test(c)],
       ["Quebre os hashes por dicionário", "hashcat ou john", c => /^(hashcat|john)\b/.test(c)],
       ["Calcule o hash SHA-256 de uma senha", "sha256sum <algum texto>", c => /^sha256sum\s+\S/.test(c)]
+    ]
+  },
+  wifi: {
+    n: "Wi-Fi do vizinho (autorizado)", intro: "Seu vizinho pediu uma auditoria na própria rede Wi-Fi e assinou uma autorização. Sem esse papel, fazer isso em qualquer rede é crime — mesmo só por curiosidade. Siga o fluxo real da suíte Aircrack-ng: modo monitor, descoberta do alvo, captura do handshake, reconexão forçada e quebra da senha.",
+    ph: [
+      ["Leia o termo de autorização antes de tudo", "cat no arquivo da autorização.", c => /^cat\s+autorizacao\.txt/.test(c)],
+      ["Ative o modo monitor da placa de rede", "airmon-ng start, seguido da interface wlan0.", c => /^airmon-ng\s+start\s+wlan0\b/.test(c)],
+      ["Descubra o canal e o BSSID da rede alvo", "Escaneie com airodump-ng na interface wlan0mon (sem mais nada).", c => /^airodump-ng\s+wlan0mon\s*$/.test(c) && !!(S.pt && S.pt.mon)],
+      ["Capture o tráfego específico da rede alvo", "airodump-ng com -c (canal 6), --bssid (aa:bb:cc:11:22:33) e -w (arquivo), na wlan0mon.", c => /^airodump-ng\b(?=.*-c\s*6\b)(?=.*--bssid\s+aa:bb:cc:11:22:33)(?=.*-w\s+\S+)(?=.*wlan0mon)/.test(c) && !!(S.pt && S.pt.cap)],
+      ["Force uma reconexão pra capturar o handshake", "aireplay-ng --deauth <qtde> -a aa:bb:cc:11:22:33 wlan0mon", c => /^aireplay-ng\b(?=.*--deauth\s+\d+)(?=.*-a\s+aa:bb:cc:11:22:33)(?=.*wlan0mon)/.test(c) && !!(S.pt && S.pt.deauth)],
+      ["Quebre a senha capturada", "aircrack-ng -w (wordlist) -b aa:bb:cc:11:22:33 (arquivo .cap)", c => /^aircrack-ng\b(?=.*-w\s+\S+)(?=.*-b\s+aa:bb:cc:11:22:33)(?=.*captura)/.test(c) && !!(S.pt && S.pt.cap && S.pt.deauth)]
     ]
   }
 };
