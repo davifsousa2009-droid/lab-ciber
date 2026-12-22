@@ -1018,7 +1018,7 @@ const MISSIONS = {
     ["Listar os arquivos com permissões (ls -l)", l => /\bls\b/.test(l) && /-[a-z]*l/.test(l)],
     ["Contar quantas linhas tem o auth.log", (l, d) => /\bwc\b/.test(l) && /-[a-z]*l/.test(l) && /auth\.log/.test(l)],
     ["Ver as últimas linhas do auth.log (tail)", l => /\btail\b/.test(l) && /auth\.log/.test(l)],
-    ["Procurar uma palavra com grep no auth.log", (l, d) => /\bgrep\b/.test(l) && /auth\.log/.test(l) && d]
+    ["Procurar uma palavra com grep no auth.log (precisa achar algo)", (l, d) => /\bgrep\b/.test(l) && /auth\.log/.test(l) && Array.isArray(d) && d.length > 0]
   ]},
   sh2: {tab:"sh", t:"Linux 2 · investigando um ataque (blue team)", intro:"O auth.log do servidor registra um ataque de força bruta no SSH. Investigue como um analista: descubra as tentativas, o IP atacante, se o ataque teve sucesso e qual usuário caiu. Depois escreva o laudo em ~/laudo.txt (use echo com >> para cada linha).", goals:[
     ["Contar as tentativas de senha que falharam", (l, d) => /\bgrep\b/i.test(l) && /fail/i.test(l) && (/-[a-z]*c/.test(l) || /\bwc\b/.test(l)) && d && d.length],
