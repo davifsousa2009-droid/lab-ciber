@@ -1269,7 +1269,7 @@ const MISSIONS = {
     ["Criar uma variável de texto", c=>/^\s*\w+\s*=\s*["'].*["']/m.test(c)],
     ["Deixar o texto em MAIÚSCULAS (.upper())", c=>/\.upper\s*\(/.test(c)],
     ["Deixar em minúsculas (.lower())", c=>/\.lower\s*\(/.test(c)],
-    ["Mostrar o tamanho do texto (len())", c=>/len\s*\(/.test(c)]
+    ["Mostrar o tamanho do texto na tela (len + Executar)", (c,o)=>/len\s*\(/.test(c)&&/\d/.test(o)]
   ]},
   py6: {tab:"py", t:"Python 06 · juntar texto e variável (f-string)", intro:"f-string encaixa variáveis dentro do texto. Modelo: print(f\"Olá {nome}, você tem {idade} anos\"). O f liga o modo mágico e o {} vira o valor.", goals:[
     ["Criar duas variáveis (nome e mais uma)", c=>(c.match(/^\s*\w+\s*=/gm)||[]).length>=2],
@@ -1287,19 +1287,19 @@ const MISSIONS = {
     ["Usar if (se)", c=>/^\s*if\b.*:\s*$/m.test(c)],
     ["Usar elif (senão se)", c=>/^\s*elif\b.*:\s*$/m.test(c)],
     ["Usar else (senão)", c=>/^\s*else\s*:\s*$/m.test(c)],
-    ["Comparar valores (>, <, == …)", c=>/(==|>=|<=|>|<|!=)/.test(c)]
+    ["Comparar valores e ver a decisão na tela (Executar)", (c,o)=>/(==|>=|<=|>|<|!=)/.test(c)&&o.trim().length>0]
   ]},
   py9: {tab:"py", t:"Python 09 · lógica (and / or / not)", intro:"Para regras de segurança você combina condições. Modelo: if tamanho >= 8 and tem_numero: senha_ok. and = e; or = ou; not = não.", goals:[
     ["Usar o operador and (e)", c=>/\band\b/.test(c)],
     ["Usar o operador or (ou)", c=>/\bor\b/.test(c)],
     ["Usar um if com condição combinada", c=>/^\s*if\b.*(\band\b|\bor\b).*:\s*$/m.test(c)],
-    ["Usar o not (negação) em algum lugar", c=>/\bnot\b/.test(c)]
+    ["Usar not e ver o resultado na tela (Executar)", (c,o)=>/\bnot\b/.test(c)&&o.trim().length>0]
   ]},
   py10: {tab:"py", t:"Python 10 · listas", intro:"Lista guarda vários valores numa variável só. Modelo: portas = [22, 80, 443] / print(portas[0]) mostra o primeiro. A contagem começa no 0!", goals:[
     ["Criar uma lista com [ ]", c=>/^\s*\w+\s*=\s*\[/m.test(c)],
     ["Acessar um item pelo índice ([0], [1]…)", c=>/\w+\s*\[\s*\d+\s*\]/.test(c)],
     ["Adicionar um item (.append())", c=>/\.append\s*\(/.test(c)],
-    ["Mostrar o tamanho da lista (len())", c=>/len\s*\(/.test(c)]
+    ["Mostrar o tamanho da lista na tela (len + Executar)", (c,o)=>/len\s*\(/.test(c)&&/\d/.test(o)]
   ]},
   py11: {tab:"py", t:"Python 11 · repetir com for", intro:"for percorre cada item de uma lista. Modelo: for porta in portas: print(porta). Em vez de repetir código, o laço faz o trabalho.", goals:[
     ["Criar uma lista para percorrer", c=>/^\s*\w+\s*=\s*\[/m.test(c)],
@@ -1317,19 +1317,19 @@ const MISSIONS = {
     ["Criar uma variável contador", c=>/^\s*\w+\s*=\s*\d+/m.test(c)],
     ["Usar um laço while com condição", c=>/^\s*while\b.*:\s*$/m.test(c)],
     ["Diminuir o contador dentro do laço (- 1)", c=>/\w+\s*=\s*\w+\s*-\s*1|-=\s*1/.test(c)],
-    ["Usar uma comparação no while (>, <, ==)", c=>/while\b.*(==|>=|<=|>|<|!=)/.test(c)]
+    ["Rodar o laço e ver a contagem na tela (Executar)", (c,o)=>/while\b.*(==|>=|<=|>|<|!=)/.test(c)&&/\d/.test(o)]
   ]},
   py14: {tab:"py", t:"Python 14 · dicionários", intro:"Dicionário guarda pares 'chave: valor' — como uma ficha. Modelo: usuario = {\"nome\": \"davi\", \"nivel\": \"admin\"} / print(usuario[\"nome\"]). Útil pra guardar dados de um host.", goals:[
     ["Criar um dicionário com { chave: valor }", c=>/^\s*\w+\s*=\s*\{.*:.*\}/m.test(c)||/=\s*\{\s*$/m.test(c)],
     ["Acessar um valor pela chave ([\"nome\"])", c=>/\w+\s*\[\s*["'][^"']+["']\s*\]/.test(c)],
     ["Ter pelo menos duas chaves no dicionário", c=>(c.match(/["'][^"']+["']\s*:/g)||[]).length>=2],
-    ["Mostrar um valor do dicionário na tela", (c,o)=>/\[\s*["']/.test(c)&&/print/.test(c)]
+    ["Mostrar um valor do dicionário na tela (Executar)", (c,o)=>/\[\s*["']/.test(c)&&/print/.test(c)&&o.trim().length>0]
   ]},
   py15: {tab:"py", t:"Python 15 · funções", intro:"Função é um bloco de código com nome, que você reaproveita. Modelo: def saudar(nome): return f\"Olá {nome}\". Você cria uma vez e chama quantas vezes quiser.", goals:[
     ["Criar uma função com def", c=>/^\s*def\s+\w+\s*\(/m.test(c)],
     ["A função receber um parâmetro", c=>/^\s*def\s+\w+\s*\(\s*\w+/m.test(c)],
     ["Usar return para devolver um valor", c=>/^\s*return\b/m.test(c)],
-    ["Chamar (usar) a função que você criou", c=>{const m=c.match(/^\s*def\s+(\w+)\s*\(/m);return m&&new RegExp("(^|[^.\\w])"+m[1]+"\\s*\\(","m").test(c.replace(/^\s*def\s+\w+\s*\(.*$/m,""))}]
+    ["Chamar a função e ver o resultado na tela (Executar)", (c,o)=>{const m=c.match(/^\s*def\s+(\w+)\s*\(/m);return m&&new RegExp("(^|[^.\\w])"+m[1]+"\\s*\\(","m").test(c.replace(/^\s*def\s+\w+\s*\(.*$/m,""))&&o.trim().length>0}]
   ]},
   py16: {tab:"py", t:"Python 16 · buscar numa lista (senha vazada?)", intro:"Caso real: checar se uma senha está numa lista de senhas vazadas. Modelo: if senha in vazadas: print(\"Troque já!\"). O operador in verifica se algo está numa lista.", goals:[
     ["Criar uma lista (ex.: senhas comuns)", c=>/^\s*\w+\s*=\s*\[/m.test(c)],
@@ -1341,13 +1341,13 @@ const MISSIONS = {
     ["Usar um bloco try:", c=>/^\s*try\s*:\s*$/m.test(c)],
     ["Usar um except: para pegar o erro", c=>/^\s*except\b.*:\s*$/m.test(c)],
     ["Fazer algo dentro do try (ex.: int(input()))", c=>/try\s*:/.test(c)&&/input\s*\(|int\s*\(/.test(c)],
-    ["Mostrar uma mensagem amigável no except", c=>/except\b/.test(c)&&/print\s*\(/.test(c)]
+    ["Ver a mensagem do except na tela (Executar)", (c,o)=>/except\b/.test(c)&&/print\s*\(/.test(c)&&o.trim().length>0]
   ]},
   py18: {tab:"py", t:"Python 18 · módulos e hash de senha", intro:"Nunca se guarda senha pura — guarda-se o hash. O módulo hashlib faz isso. Modelo: import hashlib / h = hashlib.sha256(senha.encode()).hexdigest(). Importar é 'ligar' uma caixa de ferramentas pronta.", goals:[
     ["Importar um módulo (import hashlib)", c=>/^\s*import\s+\w+/m.test(c)],
     ["Usar o hashlib.sha256(...)", c=>/hashlib\.\w*256|sha256/.test(c)],
     ["Converter o texto para bytes (.encode())", c=>/\.encode\s*\(/.test(c)],
-    ["Pegar o hash em texto (.hexdigest())", c=>/\.hexdigest\s*\(/.test(c)]
+    ["Ver o hash impresso na tela (hexdigest + print)", (c,o)=>/\.hexdigest\s*\(/.test(c)&&/[0-9a-f]{6}/i.test(o)]
   ]},
   py19: {tab:"py", t:"Python 19 · projeto: força da senha", intro:"Junte tudo: peça uma senha e avalie a força por regras (tamanho, tem número, tem símbolo). É uma mini-ferramenta de segurança de verdade. Use if/and e len().", goals:[
     ["Pedir a senha com input()", c=>/input\s*\(/.test(c)],
