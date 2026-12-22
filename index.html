@@ -1174,9 +1174,9 @@ const MISSIONS = {
   ]},
   sh5: {tab:"sh", t:"Linux 04 · permissões", intro:"No Linux cada arquivo tem dono e permissões (ler/escrever/executar). Permissão errada é falha de segurança. Modelo: ls -l mostra as permissões (rwx); chmod muda.", goals:[
     ["Listar com permissões (ls -l)", l=>/^\s*ls\b/.test(l)&&/-[a-z]*l/.test(l)],
-    ["Ver dono e detalhes de um arquivo (stat)", l=>/^\s*stat\b/.test(l)],
-    ["Mudar as permissões de um arquivo (chmod)", l=>/^\s*chmod\b/.test(l)],
-    ["Mudar o dono de um arquivo (chown)", l=>/^\s*chown\b/.test(l)]
+    ["Ver dono e detalhes de um arquivo (stat <arquivo>)", l=>/^\s*stat\s+\S/.test(l)],
+    ["Mudar as permissões com um modo válido (chmod 755 <arquivo>)", l=>/^\s*chmod\s+[0-7]{3}\s+\S/.test(l)],
+    ["Mudar o dono de um arquivo (sudo chown <dono> <arquivo>)", l=>/^\s*chown\s+\S+\s+\S/.test(l)]
   ]},
   sh6: {tab:"sh", t:"Linux 05 · criar, copiar, mover", intro:"Montar pasta de evidência e preservar provas. Modelo: touch cria arquivo vazio; mkdir cria pasta; cp copia; mv move/renomeia; rm apaga (cuidado!).", goals:[
     ["Criar um arquivo vazio (touch)", l=>/^\s*touch\b/.test(l)],
