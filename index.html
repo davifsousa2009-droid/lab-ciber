@@ -1021,8 +1021,8 @@ const MISSIONS = {
     ["Procurar uma palavra com grep no auth.log (precisa achar algo)", (l, d) => /\bgrep\b/.test(l) && /auth\.log/.test(l) && Array.isArray(d) && d.length > 0]
   ]},
   sh2: {tab:"sh", t:"Linux 2 · investigando um ataque (blue team)", intro:"O auth.log do servidor registra um ataque de força bruta no SSH. Investigue como um analista: descubra as tentativas, o IP atacante, se o ataque teve sucesso e qual usuário caiu. Depois escreva o laudo em ~/laudo.txt (use echo com >> para cada linha).", goals:[
-    ["Contar as tentativas de senha que falharam", (l, d) => /\bgrep\b/i.test(l) && /fail/i.test(l) && (/-[a-z]*c/.test(l) || /\bwc\b/.test(l)) && d && d.length],
-    ["Ver as linhas de falha e achar o IP que mais atacou", (l, d) => /\bgrep\b/i.test(l) && /fail/i.test(l) && d && d.join(" ").includes("203.0.113.77")],
+    ["Contar as tentativas de senha que falharam (o número precisa ser > 0)", (l, d) => /\bgrep\b/i.test(l) && /fail/i.test(l) && (/-[a-z]*c/.test(l) || /\bwc\b/.test(l)) && d && /[1-9]/.test(d.join(" "))],
+    ["Ver as linhas de falha do ataque (repare: todas vêm do mesmo IP)", (l, d) => /\bgrep\b/i.test(l) && /fail/i.test(l) && d && d.join(" ").includes("203.0.113.77")],
     ["Verificar se algum login foi ACEITO", (l, d) => /\bgrep\b/i.test(l) && d && d.join(" ").includes("Accepted password")],
     ["Descobrir qual usuário foi comprometido", (l, d) => d && d.join(" ").includes("Accepted password for admin")],
     ["Escrever o laudo em laudo.txt (3+ linhas)", () => { if (!S.lnx) return false; let ok = false; (function w(n){ for (const k of Object.values(n.kids)) { if (k.t === "f" && k.name.toLowerCase() === "laudo.txt" && k.content.split("\n").filter(Boolean).length >= 3) ok = true; if (k.t === "d") w(k); } })(S.lnx.fs); return ok; }]
@@ -1174,9 +1174,9 @@ const MISSIONS = {
     ["Mover ou renomear um arquivo (mv)", l=>/^\s*mv\s+\S/.test(l)]
   ]},
   sh7: {tab:"sh", t:"Linux 07 · grep (caçar palavras)", intro:"grep é a ferramenta nº 1 de investigação: acha uma palavra dentro de arquivos enormes. Modelo: grep \"erro\" arquivo.log. Com -i ignora maiúsculas, com -n mostra o número da linha.", goals:[
-    ["Procurar uma palavra num arquivo (grep)", l=>/^\s*grep\b/.test(l)&&/\S+\s+\S+/.test(l.replace(/^\s*grep\s*/,""))],
-    ["Procurar ignorando maiúsculas (grep -i)", l=>/^\s*grep\b/.test(l)&&/-[a-z]*i/.test(l)],
-    ["Mostrar o número da linha (grep -n)", l=>/^\s*grep\b/.test(l)&&/-[a-z]*n/.test(l)],
+    ["Procurar uma palavra num arquivo (grep, precisa achar)", (l,d)=>/^\s*grep\b/.test(l)&&/\S+\s+\S+/.test(l.replace(/^\s*grep\s*/,""))&&Array.isArray(d)&&d.length>0],
+    ["Procurar ignorando maiúsculas (grep -i, precisa achar)", (l,d)=>/^\s*grep\b/.test(l)&&/-[a-z]*i/.test(l)&&Array.isArray(d)&&d.length>0],
+    ["Mostrar o número da linha (grep -n, precisa achar)", (l,d)=>/^\s*grep\b/.test(l)&&/-[a-z]*n/.test(l)&&Array.isArray(d)&&d.length>0],
     ["Contar quantas vezes apareceu (grep -c)", l=>/^\s*grep\b/.test(l)&&/-[a-z]*c/.test(l)]
   ]},
   sh8: {tab:"sh", t:"Linux 08 · pipes (encadear comandos)", intro:"O | (pipe) é a alma do Linux: joga a saída de um comando no próximo. Modelo: cat auth.log | grep Failed | wc -l conta quantas falhas existem, numa linha só.", goals:[
@@ -1219,7 +1219,7 @@ const MISSIONS = {
     ["Ver quem você é (whoami)", l=>/^\s*whoami\b/.test(l)],
     ["Ver seus grupos e IDs (id)", l=>/^\s*id\b/.test(l)],
     ["Listar as contas do sistema (cat /etc/passwd)", l=>/cat\b/.test(l)&&/\/etc\/passwd/.test(l)],
-    ["Procurar contas com shell de login (grep bash em passwd)", l=>/grep\b/.test(l)&&/passwd|bash/.test(l)]
+    ["Procurar contas com shell de login (grep bash em passwd)", (l,d)=>/grep\b/.test(l)&&/passwd|bash/.test(l)&&Array.isArray(d)&&d.length>0]
   ]},
   sh15: {tab:"sh", t:"Linux 15 · rede", intro:"Investigar conexões no Linux. Modelo: ip a mostra os IPs; ss -tunl lista as portas abertas; ping testa se um host responde.", goals:[
     ["Ver os endereços IP (ip a / ifconfig)", l=>/^\s*ip\s+a|^\s*ifconfig\b/.test(l)],
@@ -1235,15 +1235,15 @@ const MISSIONS = {
   ]},
   sh17: {tab:"sh", t:"Linux 17 · investigando o auth.log", intro:"O /var/log/auth.log registra logins e tentativas. Um ataque de força bruta deixa muitas linhas 'Failed password'. Modelo: grep -c \"Failed password\" conta as falhas. Investigue o ataque.", goals:[
     ["Entrar em /var/log", l=>/\bcd\s+\/var\/log\b/.test(l)],
-    ["Procurar as falhas de senha (grep Failed)", l=>/grep\b/i.test(l)&&/fail/i.test(l)],
-    ["Contar as falhas (grep -c ou | wc -l)", l=>/fail/i.test(l)&&(/grep[^|]*-[a-z]*c/i.test(l)||/\|\s*wc\b/.test(l))],
-    ["Procurar os logins aceitos (grep Accepted)", l=>/grep\b/i.test(l)&&/accepted/i.test(l)]
+    ["Procurar as falhas de senha (grep Failed, precisa achar)", (l,d)=>/grep\b/i.test(l)&&/fail/i.test(l)&&Array.isArray(d)&&d.length>0],
+    ["Contar as falhas (grep -c ou | wc -l, resultado > 0)", (l,d)=>/fail/i.test(l)&&(/grep[^|]*-[a-z]*c/i.test(l)||/\|\s*wc\b/.test(l))&&d&&/[1-9]/.test(d.join(" "))],
+    ["Procurar os logins aceitos (grep Accepted, precisa achar)", (l,d)=>/grep\b/i.test(l)&&/accepted/i.test(l)&&Array.isArray(d)&&d.length>0]
   ]},
   sh18: {tab:"sh", t:"Linux 18 · achar o IP atacante", intro:"Quem mais atacou? Você extrai os IPs das falhas, conta e ordena. Modelo: grep Failed auth.log | awk '{print $NF}' | sort | uniq -c | sort -rn — o campeão aparece no topo.", goals:[
-    ["Pegar as linhas de falha (grep Failed)", l=>/grep\b/i.test(l)&&/fail/i.test(l)],
+    ["Pegar as linhas de falha (grep Failed, precisa achar)", (l,d)=>/grep\b/i.test(l)&&/fail/i.test(l)&&Array.isArray(d)&&d.length>0],
     ["Isolar o campo do IP (awk ou cut)", l=>/\|/.test(l)&&/(awk\b.*\$|cut\b.*-f)/.test(l)],
-    ["Contar os IPs repetidos (sort | uniq -c)", l=>/sort\b/.test(l)&&/uniq\b/.test(l)&&/-[a-z]*c/.test(l)],
-    ["Ordenar do que mais atacou pro que menos (sort -rn)", l=>(l.match(/sort\b/g)||[]).length>=2||(/sort\b/.test(l)&&/-[a-z]*r/.test(l))]
+    ["Contar os IPs repetidos (sort | uniq -c)", (l,d)=>/sort\b/.test(l)&&/uniq\b/.test(l)&&/-[a-z]*c/.test(l)&&Array.isArray(d)&&d.length>0],
+    ["Ordenar do que mais atacou pro que menos (sort -rn)", (l,d)=>((l.match(/sort\b/g)||[]).length>=2||(/sort\b/.test(l)&&/-[a-z]*r/.test(l)))&&Array.isArray(d)&&d.length>0]
   ]},
   sh19: {tab:"sh", t:"Linux 19 · caça a permissões perigosas", intro:"Arquivos com permissão aberta demais são portas pra invasão. Você usa find pra caçá-los. Modelo: find / -perm -4000 acha arquivos SUID (que rodam como root). Avançado e valioso.", goals:[
     ["Procurar arquivos por permissão (find -perm)", l=>/find\b/.test(l)&&/-perm\b/.test(l)],
@@ -1252,10 +1252,10 @@ const MISSIONS = {
     ["Jogar o resultado no grep pra filtrar", l=>/find\b/.test(l)&&/\|\s*grep\b/.test(l)]
   ]},
   sh20: {tab:"sh", t:"Linux 20 · desafio final (one-liner de investigação)", intro:"Um analista resolve um caso numa linha só, encadeando tudo. Monte pipelines que leem, filtram, cortam, contam e ordenam. Esse é o nível profissional de Linux.", goals:[
-    ["Montar um pipe com 3 comandos ou mais", l=>(l.match(/\|/g)||[]).length>=2],
-    ["Combinar grep + (awk ou cut) no mesmo pipe", l=>/grep\b/.test(l)&&/(awk\b|cut\b)/.test(l)&&/\|/.test(l)],
-    ["Terminar o pipe contando ou ordenando (wc/sort/uniq)", l=>/\|\s*(wc|sort|uniq)\b/.test(l)],
-    ["Investigar um log real num one-liner (auth.log)", l=>/auth\.log/.test(l)&&/\|/.test(l)]
+    ["Montar um pipe com 3 comandos ou mais (precisa dar resultado)", (l,d)=>(l.match(/\|/g)||[]).length>=2&&Array.isArray(d)&&d.length>0],
+    ["Combinar grep + (awk ou cut) no mesmo pipe", (l,d)=>/grep\b/.test(l)&&/(awk\b|cut\b)/.test(l)&&/\|/.test(l)&&Array.isArray(d)&&d.length>0],
+    ["Terminar o pipe contando ou ordenando (wc/sort/uniq)", (l,d)=>/\|\s*(wc|sort|uniq)\b/.test(l)&&Array.isArray(d)&&d.length>0],
+    ["Investigar um log real num one-liner (auth.log)", (l,d)=>/auth\.log/.test(l)&&/\|/.test(l)&&Array.isArray(d)&&d.length>0]
   ]},
 
   /* ===================== PYTHON ===================== */
@@ -1955,6 +1955,7 @@ shLive = function (v) {
 
 function checkSh(line, data, err) {
   const m = MISSIONS[S.mission]; if (!m || m.tab !== "sh") return; if (err) return; let any = false;
+  line = line.replace(/^\s*sudo\s+/, "");
   m.goals.forEach((g, i) => { try { if (g[1](line, data, err)) any = markDone(i) || any; } catch (e) {} });
   if (any) { renderMission(); const d = S.done[S.mission]; if (d.filter(Boolean).length === m.goals.length) sayIt("ok", "Missão concluída!", "Você completou todos os objetivos desta missão. Anote o que aprendeu e siga para a próxima."); }
 }
