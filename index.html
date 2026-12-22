@@ -1599,8 +1599,10 @@ function addMsg(who, text) { const d = document.createElement("div"); d.classNam
 function context() {
   const m = MISSIONS[S.mission]; const d = S.done[S.mission] || [];
   const goals = m.goals.map((g, i) => `${d[i] ? "[x]" : "[ ]"} ${g[0]}`).join("\n");
-  let c = `Ferramenta aberta: ${view === "ps" ? "terminal PowerShell simulado" : "editor Python"}\nMissão: ${m.t}\n${m.intro}\nObjetivos:\n${goals}\n`;
+  const toolName = view === "ps" ? "terminal PowerShell simulado" : view === "sh" ? "terminal Linux (bash) simulado" : "editor Python";
+  let c = `Ferramenta aberta: ${toolName}\nMissão: ${m.t}\n${m.intro}\nObjetivos:\n${goals}\n`;
   if (view === "ps") c += `Pasta atual: ${cwdStr()}\nÚltimos comandos e saídas:\n${psOut.textContent.split("\n").slice(-40).join("\n")}`;
+  else if (view === "sh") c += `Terminal Linux — últimos comandos e saídas (o caminho aparece antes do $):\n${(document.getElementById("shOut") || {}).textContent.split("\n").slice(-40).join("\n")}`;
   else c += `Código atual:\n${src.value}\nEntradas: ${pyIn.value}\nÚltima saída:\n${pyOut.textContent.slice(-1500)}`;
   return c;
 }
