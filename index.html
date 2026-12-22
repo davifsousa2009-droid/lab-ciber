@@ -999,7 +999,7 @@ const MISSIONS = {
   ]},
   ps2: {tab:"ps", t:"Caso 02 · quem está na rede?", intro:"Descubra quem é você nesta máquina e com quem o PC está conversando. Os dados deste lab são fictícios.", goals:[
     ["Descobrir seu usuário e o nome do computador", l => /^\s*(whoami|hostname)\b/i.test(l)],
-    ["Listar as contas do PC e achar as desativadas", l => /get-localuser|^\s*net\s+user\s*$/i.test(l)],
+    ["Listar as contas do PC (repare nas desativadas)", l => /get-localuser|^\s*net\s+user\s*$/i.test(l)],
     ["Ver IP, gateway e DNS da placa Wi-Fi", l => /ipconfig\s+\/all|get-netipconfiguration|^\s*gip\b/i.test(l)],
     ["Listar só as conexões estabelecidas", (l, d) => d && d.length && /established/i.test(l) && d.every(x => typeof x === "string" ? /established/i.test(x) : (x._src || x).State === "Established")],
     ["Descobrir qual programa usa o PID 4120", (l, d) => d && d.some(x => typeof x === "string" ? /code\.exe\s+4120/i.test(x) : (x._t === "proc" || x._t === "sel") && String(x.Id ?? (x._src && x._src.Id)) === "4120" && /code/i.test(x.ProcessName ?? (x._src && x._src.ProcessName) ?? "Code"))],
@@ -1127,7 +1127,7 @@ const MISSIONS = {
     ["Listar as contas do PC (Get-LocalUser)", l=>/get-localuser\b|^\s*net\s+user\b/i.test(l)],
     ["Listar os grupos (Get-LocalGroup)", l=>/get-localgroup\b/i.test(l)],
     ["Ver quem é administrador (Get-LocalGroupMember)", l=>/get-localgroupmember\b/i.test(l)&&/admin/i.test(l)],
-    ["Achar contas desativadas (Enabled False)", l=>/where(-object)?\b|\?\s*{/i.test(l)&&/enabled/i.test(l)]
+    ["Filtrar as contas pelo status (Where-Object Enabled)", l=>/where(-object)?\b|\?\s*{/i.test(l)&&/enabled/i.test(l)]
   ]},
   ps18: {tab:"ps", t:"PS 18 · logs de eventos do Windows", intro:"O Windows registra tudo em logs de eventos: logins, erros, alertas. É onde o analista reconstrói o que aconteceu. Modelo: Get-WinEvent -LogName Security lê o log de segurança.", goals:[
     ["Ler um log de eventos (Get-WinEvent)", l=>/get-winevent\b/i.test(l)],
