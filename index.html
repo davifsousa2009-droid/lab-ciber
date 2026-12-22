@@ -987,7 +987,7 @@ function explainErr(e, f, line) {
 /* ============ missões ============ */
 const inCaso = () => S.cwd.join("\\").toLowerCase().endsWith("desktop\\caso01");
 const MISSIONS = {
-  ps1: {tab:"ps", t:"Caso 01 · a pasta suspeita", intro:"Um funcionário achou a pasta caso01 na Área de Trabalho. Investigue só pelo terminal. (Recriar o cenário: reset-lab)", goals:[
+  ps1: {tab:"ps", t:"PowerShell 18 · a pasta suspeita", intro:"Um funcionário achou a pasta caso01 na Área de Trabalho. Investigue só pelo terminal. (Recriar o cenário: reset-lab)", goals:[
     ["Chegar na pasta caso01", () => inCaso()],
     ["Listar tudo, inclusive os ocultos", (l, d) => inCaso() && /^(ls|dir|gci|get-childitem)\b.*-force/i.test(l) && d],
     ["Mostrar a extensão real de cada arquivo", (l, d) => /extension/i.test(l) && d],
@@ -997,7 +997,7 @@ const MISSIONS = {
     ["Verificar se há conexão na porta suspeita", (l, d, e) => /remoteport\s+4444/i.test(l) || (/^\s*(netstat|get-nettcpconnection)/i.test(l) && /4444/.test(l))],
     ["Escrever relatorio-incidente.txt com 5+ linhas", () => { const n = nodeAt(["Users","davi","Desktop","caso01","relatorio-incidente.txt"]); return n && n.content.split(/\r?\n/).filter(Boolean).length >= 5; }]
   ]},
-  ps2: {tab:"ps", t:"Caso 02 · quem está na rede?", intro:"Descubra quem é você nesta máquina e com quem o PC está conversando. Os dados deste lab são fictícios.", goals:[
+  ps2: {tab:"ps", t:"PowerShell 19 · quem está na rede?", intro:"Descubra quem é você nesta máquina e com quem o PC está conversando. Os dados deste lab são fictícios.", goals:[
     ["Descobrir seu usuário e o nome do computador", l => /^\s*(whoami|hostname)\b/i.test(l)],
     ["Listar as contas do PC (repare nas desativadas)", l => /get-localuser|^\s*net\s+user\s*$/i.test(l)],
     ["Ver IP, gateway e DNS da placa Wi-Fi", l => /ipconfig\s+\/all|get-netipconfiguration|^\s*gip\b/i.test(l)],
@@ -1006,142 +1006,142 @@ const MISSIONS = {
     ["Mostrar os 3 processos que mais usam CPU", (l, d) => d && d.length === 3 && /sort/i.test(l) && /desc/i.test(l)],
     ["Conferir se o antivírus está ativo", l => /get-mpcomputerstatus|windefend/i.test(l)]
   ]},
-  ps3: {tab:"ps", t:"Caso 03 · auditoria de câmera IP", intro:"Audite a câmera IP da rede (fictícia), como um profissional faz com o próprio equipamento. Isto é auditoria, não ataque: você só descobre e corrige. A câmera está em algum IP da rede, ache-a primeiro.", goals:[
+  ps3: {tab:"ps", t:"PowerShell 20 · auditoria de câmera IP", intro:"Audite a câmera IP da rede (fictícia), como um profissional faz com o próprio equipamento. Isto é auditoria, não ataque: você só descobre e corrige. A câmera está em algum IP da rede, ache-a primeiro.", goals:[
     ["Encontrar a câmera na rede (vizinhos)", l => /^\s*arp\b/i.test(l) || /get-netneighbor/i.test(l)],
     ["Confirmar que a câmera responde (ping)", l => /192\.168\.0\.55/.test(l) && /^\s*(ping|test-connection|tnc)\b/i.test(l)],
     ["Testar uma porta da câmera", l => /192\.168\.0\.55/.test(l) && /-port/i.test(l) && /(test-netconnection|tnc)/i.test(l)],
     ["Rodar a auditoria de configuração", l => /^\s*cam-audit\s+192\.168\.0\.55/i.test(l)],
     ["Escrever cam-relatorio.txt com 4+ correções", () => { let ok = false; (function w(n){ for (const k of Object.values(n.kids)) { if (k.t === "f" && k.name.toLowerCase() === "cam-relatorio.txt" && k.content.split(/\r?\n/).filter(Boolean).length >= 4) ok = true; if (k.t === "d") w(k); } })(FS()); return ok; }]
   ]},
-  sh1: {tab:"sh", t:"Linux 1 · fundamentos do terminal", intro:"Aprenda a se virar no terminal Linux, que é onde roda a maioria dos servidores. Vá até a pasta de logs do sistema e explore o arquivo auth.log.", goals:[
+  sh1: {tab:"sh", t:"Linux 01 · fundamentos do terminal", intro:"Aprenda a se virar no terminal Linux, que é onde roda a maioria dos servidores. Vá até a pasta de logs do sistema e explore o arquivo auth.log.", goals:[
     ["Entrar na pasta /var/log", (l, d) => /\bcd\s+\/var\/log\b/.test(l) || (d && d[0] === "/var/log")],
     ["Listar os arquivos com permissões (ls -l)", l => /\bls\b/.test(l) && /-[a-z]*l/.test(l)],
     ["Contar quantas linhas tem o auth.log", (l, d) => /\bwc\b/.test(l) && /-[a-z]*l/.test(l) && /auth\.log/.test(l)],
     ["Ver as últimas linhas do auth.log (tail)", l => /\btail\b/.test(l) && /auth\.log/.test(l)],
     ["Procurar uma palavra com grep no auth.log (precisa achar algo)", (l, d) => /\bgrep\b/.test(l) && /auth\.log/.test(l) && Array.isArray(d) && d.length > 0]
   ]},
-  sh2: {tab:"sh", t:"Linux 2 · investigando um ataque (blue team)", intro:"O auth.log do servidor registra um ataque de força bruta no SSH. Investigue como um analista: descubra as tentativas, o IP atacante, se o ataque teve sucesso e qual usuário caiu. Depois escreva o laudo em ~/laudo.txt (use echo com >> para cada linha).", goals:[
+  sh2: {tab:"sh", t:"Linux 20 · investigando um ataque (blue team)", intro:"O auth.log do servidor registra um ataque de força bruta no SSH. Investigue como um analista: descubra as tentativas, o IP atacante, se o ataque teve sucesso e qual usuário caiu. Depois escreva o laudo em ~/laudo.txt (use echo com >> para cada linha).", goals:[
     ["Contar as tentativas de senha que falharam (o número precisa ser > 0)", (l, d) => /\bgrep\b/i.test(l) && /fail/i.test(l) && (/-[a-z]*c/.test(l) || /\bwc\b/.test(l)) && d && /[1-9]/.test(d.join(" "))],
     ["Ver as linhas de falha do ataque (repare: todas vêm do mesmo IP)", (l, d) => /\bgrep\b/i.test(l) && /fail/i.test(l) && d && d.join(" ").includes("203.0.113.77")],
     ["Verificar se algum login foi ACEITO", (l, d) => /\bgrep\b/i.test(l) && d && d.join(" ").includes("Accepted password")],
     ["Descobrir qual usuário foi comprometido", (l, d) => d && d.join(" ").includes("Accepted password for admin")],
     ["Escrever o laudo em laudo.txt (3+ linhas)", () => { if (!S.lnx) return false; let ok = false; (function w(n){ for (const k of Object.values(n.kids)) { if (k.t === "f" && k.name.toLowerCase() === "laudo.txt" && k.content.split("\n").filter(Boolean).length >= 3) ok = true; if (k.t === "d") w(k); } })(S.lnx.fs); return ok; }]
   ]},
-  py1: {tab:"py", t:"Python 1 · boas-vindas", intro:"Guarde seu nome numa variável e use ela para dar boas-vindas, sem escrever o nome de novo dentro do print.", goals:[
+  py1: {tab:"py", t:"Python 01 · boas-vindas", intro:"Guarde seu nome numa variável e use ela para dar boas-vindas, sem escrever o nome de novo dentro do print.", goals:[
     ["Criar a variável usuario com seu nome", c => /^\s*usuario\s*=\s*["']/m.test(c)],
     ["Mostrar uma frase com Bem-vindo", (c, o) => /bem-vindo/i.test(o)],
     ["Usar a variável dentro do print (com f e {})", c => /print\s*\(\s*f["'][^"']*\{\s*usuario\s*\}/.test(c)]
   ]},
-  py2: {tab:"py", t:"Python 2 · tela de login", intro:"Pergunte usuário e senha, mostre quantos caracteres a senha tem e quantas tentativas restam. A senha nunca pode aparecer. Escreva as respostas na caixa Entradas.", goals:[
+  py2: {tab:"py", t:"Python 06 · tela de login", intro:"Pergunte usuário e senha, mostre quantos caracteres a senha tem e quantas tentativas restam. A senha nunca pode aparecer. Escreva as respostas na caixa Entradas.", goals:[
     ["Perguntar o usuário e a senha (2 input)", c => (c.match(/input\s*\(/g) || []).length >= 2],
     ["Mostrar o tamanho da senha com len()", (c, o) => /len\s*\(/.test(c) && /\d+\s*caracter/i.test(o)],
     ["Guardar as tentativas (3) numa variável e mostrar", (c, o) => /^\s*\w+\s*=\s*3\s*$/m.test(c) && /3\s*tentativa/i.test(o)],
     ["Nunca mostrar a senha na tela", (c, o, ins) => { const lines = ins.split("\n"); return lines.length >= 2 && lines[1] && /len\s*\(/.test(c) && !o.includes(lines[1]); }]
   ]},
-  py3: {tab:"py", t:"Python 3 · senha forte?", intro:"Peça uma senha e decida: se tiver 8 caracteres ou mais, mostre \"Senha forte\"; senão, \"Senha fraca\". Teste com uma senha curta e com uma longa.", goals:[
+  py3: {tab:"py", t:"Python 08 · senha forte?", intro:"Peça uma senha e decida: se tiver 8 caracteres ou mais, mostre \"Senha forte\"; senão, \"Senha fraca\". Teste com uma senha curta e com uma longa.", goals:[
     ["Usar if (se) e else (senão)", c => /^\s*if\b.*:\s*$/m.test(c) && /^\s*else\s*:\s*$/m.test(c)],
     ["Comparar o tamanho com 8", c => /len\s*\(.+\)\s*(>=|>|<|<=)\s*[78]/.test(c)],
     ["Ver \"Senha forte\" numa execução", (c, o) => /senha forte/i.test(o)],
     ["Ver \"Senha fraca\" numa execução", (c, o) => /senha fraca/i.test(o)]
   ]},
 /* ===================== POWERSHELL ===================== */
-  ps4: {tab:"ps", t:"PS 04 · navegação (onde eu estou?)", intro:"Todo analista precisa saber se mover no sistema sem mouse. Modelo: Get-Location mostra a pasta atual; Set-Location (cd) muda de pasta. Pratique ir e voltar.", goals:[
+  ps4: {tab:"ps", t:"PowerShell 01 · navegação (onde eu estou?)", intro:"Todo analista precisa saber se mover no sistema sem mouse. Modelo: Get-Location mostra a pasta atual; Set-Location (cd) muda de pasta. Pratique ir e voltar.", goals:[
     ["Ver em que pasta você está (pwd / Get-Location)", l=>/^\s*(pwd|get-location|gl)\b/i.test(l)],
     ["Listar os arquivos da pasta atual", l=>/^\s*(ls|dir|gci|get-childitem)\b/i.test(l)],
     ["Entrar em outra pasta com cd", l=>/^\s*(cd|set-location|sl)\s+\S/i.test(l)],
     ["Voltar uma pasta (cd ..)", l=>/^\s*(cd|set-location|sl)\s+\.\./i.test(l)]
   ]},
-  ps5: {tab:"ps", t:"PS 05 · atalhos (aliases)", intro:"No PowerShell quase todo comando tem um apelido curto: ls, dir e gci são o mesmo Get-ChildItem. Saber disso faz você ler scripts dos outros. Modelo: Get-Alias ls revela o nome real.", goals:[
+  ps5: {tab:"ps", t:"PowerShell 02 · atalhos (aliases)", intro:"No PowerShell quase todo comando tem um apelido curto: ls, dir e gci são o mesmo Get-ChildItem. Saber disso faz você ler scripts dos outros. Modelo: Get-Alias ls revela o nome real.", goals:[
     ["Descobrir o nome real de um atalho (Get-Alias)", l=>/^\s*(get-alias|gal)\b/i.test(l)],
     ["Listar usando o atalho dir", l=>/^\s*dir\b/i.test(l)],
     ["Listar usando o atalho gci", l=>/^\s*gci\b/i.test(l)],
     ["Usar o nome completo Get-ChildItem", l=>/get-childitem/i.test(l)]
   ]},
-  ps6: {tab:"ps", t:"PS 06 · criar e organizar arquivos", intro:"Você vai precisar criar pastas de evidência e copiar arquivos sem sobrescrever provas. Modelo: New-Item cria; Copy-Item copia; Rename-Item renomeia.", goals:[
+  ps6: {tab:"ps", t:"PowerShell 03 · criar e organizar arquivos", intro:"Você vai precisar criar pastas de evidência e copiar arquivos sem sobrescrever provas. Modelo: New-Item cria; Copy-Item copia; Rename-Item renomeia.", goals:[
     ["Criar uma pasta nova (New-Item -ItemType Directory ou mkdir)", l=>/new-item[^|]*director/i.test(l)||/^\s*mkdir\b/i.test(l)],
     ["Criar um arquivo novo (New-Item ... File)", l=>/new-item/i.test(l)&&/(file|\.txt|\.log|\.md)/i.test(l)],
     ["Copiar um arquivo (Copy-Item / cp)", l=>/^\s*(copy-item|copy|cp|cpi)\b/i.test(l)],
     ["Renomear um arquivo (Rename-Item)", l=>/^\s*(rename-item|ren|rni)\b/i.test(l)]
   ]},
-  ps7: {tab:"ps", t:"PS 07 · ler e procurar dentro de arquivos", intro:"Investigar é ler arquivo e caçar palavras-chave. Modelo: Get-Content (cat) mostra o conteúdo; Select-String procura um termo dentro dele, como o grep do Linux.", goals:[
+  ps7: {tab:"ps", t:"PowerShell 04 · ler e procurar dentro de arquivos", intro:"Investigar é ler arquivo e caçar palavras-chave. Modelo: Get-Content (cat) mostra o conteúdo; Select-String procura um termo dentro dele, como o grep do Linux.", goals:[
     ["Mostrar o conteúdo de um arquivo (Get-Content / cat)", l=>/^\s*(get-content|cat|gc|type)\s+\S/i.test(l)],
     ["Procurar uma palavra dentro de arquivos (Select-String)", l=>/^\s*(select-string|sls|findstr)\b/i.test(l)],
     ["Contar as linhas de um arquivo (Measure-Object -Line)", l=>/measure-object/i.test(l)&&/line/i.test(l)],
     ["Ver só o começo do arquivo (Select-Object -First)", l=>/-totalcount\b/i.test(l)||(/select-object|select\b/i.test(l)&&/-first\b/i.test(l))]
   ]},
-  ps8: {tab:"ps", t:"PS 08 · integridade e hash", intro:"Hash é a 'impressão digital' de um arquivo: se um byte muda, o hash muda. Serve pra saber se um arquivo foi adulterado. Modelo: Get-FileHash arquivo. Compare dois arquivos e veja se batem.", goals:[
+  ps8: {tab:"ps", t:"PowerShell 05 · integridade e hash", intro:"Hash é a 'impressão digital' de um arquivo: se um byte muda, o hash muda. Serve pra saber se um arquivo foi adulterado. Modelo: Get-FileHash arquivo. Compare dois arquivos e veja se batem.", goals:[
     ["Calcular o hash de um arquivo (Get-FileHash)", l=>/^\s*get-filehash\b/i.test(l)],
     ["Calcular o hash usando o algoritmo MD5 (-Algorithm MD5)", l=>/get-filehash/i.test(l)&&/md5/i.test(l)],
     ["Calcular o hash de dois arquivos para comparar", l=>/get-filehash/i.test(l)&&/[,]/.test(l)],
     ["Ver só a coluna do hash (Select-Object Hash)", l=>/select(-object)?\b/i.test(l)&&/hash/i.test(l)]
   ]},
-  ps9: {tab:"ps", t:"PS 09 · processos em execução", intro:"Malware é um processo rodando. Você precisa listar processos e achar o estranho. Modelo: Get-Process lista tudo; Sort-Object -Descending CPU mostra os que mais consomem.", goals:[
+  ps9: {tab:"ps", t:"PowerShell 06 · processos em execução", intro:"Malware é um processo rodando. Você precisa listar processos e achar o estranho. Modelo: Get-Process lista tudo; Sort-Object -Descending CPU mostra os que mais consomem.", goals:[
     ["Listar os processos (Get-Process / ps)", l=>/^\s*(get-process|ps|gps)\b/i.test(l)],
     ["Ordenar os processos pela CPU (Sort-Object)", l=>/sort(-object)?\b/i.test(l)&&/cpu/i.test(l)],
     ["Filtrar um processo pelo nome (Where-Object)", l=>/where(-object)?\b|\?\s*{/i.test(l)&&/name/i.test(l)],
     ["Ver os detalhes de um processo específico (-Name)", l=>/get-process/i.test(l)&&/-name\b/i.test(l)]
   ]},
-  ps10: {tab:"ps", t:"PS 10 · serviços do Windows", intro:"Serviços rodam em segundo plano (antivírus, firewall). Você checa se os de segurança estão ligados. Modelo: Get-Service; filtre pelo nome WinDefend (o Defender).", goals:[
+  ps10: {tab:"ps", t:"PowerShell 07 · serviços do Windows", intro:"Serviços rodam em segundo plano (antivírus, firewall). Você checa se os de segurança estão ligados. Modelo: Get-Service; filtre pelo nome WinDefend (o Defender).", goals:[
     ["Listar os serviços (Get-Service)", l=>/^\s*(get-service|gsv)\b/i.test(l)],
     ["Procurar um serviço pelo nome (-Name)", l=>/get-service/i.test(l)&&/-name\b/i.test(l)],
     ["Filtrar só os serviços que estão rodando (Running)", l=>/where(-object)?\b|\?\s*{/i.test(l)&&/running/i.test(l)],
     ["Checar o serviço do Defender (WinDefend)", l=>/windefend/i.test(l)]
   ]},
-  ps11: {tab:"ps", t:"PS 11 · identidade da máquina na rede", intro:"Antes de investigar a rede, você mapeia a própria máquina: IP, gateway, DNS e MAC. Modelo: ipconfig /all mostra tudo; getmac mostra o endereço físico.", goals:[
+  ps11: {tab:"ps", t:"PowerShell 08 · identidade da máquina na rede", intro:"Antes de investigar a rede, você mapeia a própria máquina: IP, gateway, DNS e MAC. Modelo: ipconfig /all mostra tudo; getmac mostra o endereço físico.", goals:[
     ["Ver o IP e a configuração de rede (ipconfig /all)", l=>/ipconfig\s+\/all|get-netipconfiguration|^\s*gip\b/i.test(l)],
     ["Ver só os endereços IP (Get-NetIPAddress)", l=>/get-netipaddress\b/i.test(l)],
     ["Descobrir o endereço físico MAC (getmac)", l=>/^\s*getmac\b|get-netadapter/i.test(l)],
     ["Ver a rota padrão / gateway (Get-NetRoute ou route)", l=>/get-netroute\b|^\s*route\b/i.test(l)]
   ]},
-  ps12: {tab:"ps", t:"PS 12 · conexões abertas", intro:"Toda conexão de rede usa uma porta. Um malware costuma abrir uma conexão de saída. Modelo: Get-NetTCPConnection lista as conexões; filtre as Established e procure portas estranhas.", goals:[
+  ps12: {tab:"ps", t:"PowerShell 09 · conexões abertas", intro:"Toda conexão de rede usa uma porta. Um malware costuma abrir uma conexão de saída. Modelo: Get-NetTCPConnection lista as conexões; filtre as Established e procure portas estranhas.", goals:[
     ["Listar as conexões TCP (Get-NetTCPConnection / netstat)", l=>/^\s*(get-nettcpconnection|netstat)\b/i.test(l)],
     ["Filtrar só as conexões estabelecidas (Established)", l=>/where(-object)?\b|\?\s*{|findstr|select-string/i.test(l)&&/establish/i.test(l)],
     ["Procurar uma porta específica (ex.: 4444)", l=>/(get-nettcpconnection|netstat)/i.test(l)&&/4444|-remoteport|-localport/i.test(l)],
     ["Ligar a conexão ao programa (Get-Process pelo PID)", l=>/get-process/i.test(l)&&/-id\b/i.test(l)]
   ]},
-  ps13: {tab:"ps", t:"PS 13 · descobrindo vizinhos da rede", intro:"Pra saber o que está ligado na rede, você olha a tabela de vizinhos (ARP) e resolve nomes. Modelo: Get-NetNeighbor ou arp -a lista os aparelhos; Resolve-DnsName traduz nome ⇄ IP.", goals:[
+  ps13: {tab:"ps", t:"PowerShell 10 · descobrindo vizinhos da rede", intro:"Pra saber o que está ligado na rede, você olha a tabela de vizinhos (ARP) e resolve nomes. Modelo: Get-NetNeighbor ou arp -a lista os aparelhos; Resolve-DnsName traduz nome ⇄ IP.", goals:[
     ["Ver a tabela de vizinhos (Get-NetNeighbor / arp -a)", l=>/get-netneighbor\b|^\s*arp\b/i.test(l)],
     ["Resolver um nome de domínio (Resolve-DnsName / nslookup)", l=>/^\s*(resolve-dnsname|nslookup)\b/i.test(l)],
     ["Ver qual servidor DNS você usa", l=>/get-dnsclientserveraddress\b|ipconfig\s+\/all/i.test(l)],
     ["Ver o perfil da conexão (pública ou privada)", l=>/get-netconnectionprofile\b/i.test(l)]
   ]},
-  ps14: {tab:"ps", t:"PS 14 · testando portas (a câmera)", intro:"Pra saber se um serviço está aberto, você testa a porta. Modelo: Test-NetConnection IP -Port 80. Lembre: Test-Connection é o ping (host no ar?); -Port testa um serviço.", goals:[
+  ps14: {tab:"ps", t:"PowerShell 11 · testando portas (a câmera)", intro:"Pra saber se um serviço está aberto, você testa a porta. Modelo: Test-NetConnection IP -Port 80. Lembre: Test-Connection é o ping (host no ar?); -Port testa um serviço.", goals:[
     ["Pingar um host (Test-Connection)", l=>/^\s*(test-connection|ping|tnc)\b/i.test(l)],
     ["Testar uma porta (Test-NetConnection -Port)", l=>/(test-netconnection|tnc)/i.test(l)&&/-port\b/i.test(l)],
     ["Testar a porta web 80", l=>/(test-netconnection|tnc)/i.test(l)&&/-port\s+80\b/i.test(l)],
     ["Testar a porta de câmera 554 (RTSP)", l=>/(test-netconnection|tnc)/i.test(l)&&/-port\s+554\b/i.test(l)]
   ]},
-  ps15: {tab:"ps", t:"PS 15 · firewall", intro:"O firewall decide o que entra e sai. Você confere se ele está ligado e quais regras existem. Modelo: Get-NetFirewallProfile mostra se está ativo em cada perfil.", goals:[
+  ps15: {tab:"ps", t:"PowerShell 12 · firewall", intro:"O firewall decide o que entra e sai. Você confere se ele está ligado e quais regras existem. Modelo: Get-NetFirewallProfile mostra se está ativo em cada perfil.", goals:[
     ["Ver se o firewall está ligado (Get-NetFirewallProfile)", l=>/get-netfirewallprofile\b/i.test(l)],
     ["Listar as regras do firewall (Get-NetFirewallRule)", l=>/get-netfirewallrule\b/i.test(l)],
     ["Filtrar só as regras ativas (Enabled True)", l=>/where(-object)?\b|\?\s*{/i.test(l)&&/enabled/i.test(l)],
     ["Ver o estado do firewall pelo netsh (netsh advfirewall)", l=>/netsh/i.test(l)||/get-netfirewallprofile/i.test(l)]
   ]},
-  ps16: {tab:"ps", t:"PS 16 · antivírus (Defender)", intro:"O Windows Defender é o antivírus nativo. Você checa se está ativo, roda uma varredura e vê ameaças encontradas. Modelo: Get-MpComputerStatus mostra o estado da proteção.", goals:[
+  ps16: {tab:"ps", t:"PowerShell 13 · antivírus (Defender)", intro:"O Windows Defender é o antivírus nativo. Você checa se está ativo, roda uma varredura e vê ameaças encontradas. Modelo: Get-MpComputerStatus mostra o estado da proteção.", goals:[
     ["Ver o estado do Defender (Get-MpComputerStatus)", l=>/get-mpcomputerstatus\b/i.test(l)],
     ["Rodar uma varredura (Start-MpScan)", l=>/start-mpscan\b/i.test(l)],
     ["Ver as ameaças detectadas (Get-MpThreatDetection)", l=>/get-mpthreatdetection\b|get-mpthreat\b/i.test(l)],
     ["Ver as configurações de proteção (Get-MpPreference)", l=>/get-mppreference\b/i.test(l)]
   ]},
-  ps17: {tab:"ps", t:"PS 17 · contas e grupos de usuários", intro:"Invasores criam contas escondidas e adicionam usuários ao grupo de administradores. Você audita isso. Modelo: Get-LocalUser lista contas; Get-LocalGroupMember Administradores mostra quem é admin.", goals:[
+  ps17: {tab:"ps", t:"PowerShell 14 · contas e grupos de usuários", intro:"Invasores criam contas escondidas e adicionam usuários ao grupo de administradores. Você audita isso. Modelo: Get-LocalUser lista contas; Get-LocalGroupMember Administradores mostra quem é admin.", goals:[
     ["Listar as contas do PC (Get-LocalUser)", l=>/get-localuser\b|^\s*net\s+user\b/i.test(l)],
     ["Listar os grupos (Get-LocalGroup)", l=>/get-localgroup\b/i.test(l)],
     ["Ver quem é administrador (Get-LocalGroupMember)", l=>/get-localgroupmember\b/i.test(l)&&/admin/i.test(l)],
     ["Filtrar as contas pelo status (Where-Object Enabled)", l=>/where(-object)?\b|\?\s*{/i.test(l)&&/enabled/i.test(l)]
   ]},
-  ps18: {tab:"ps", t:"PS 18 · logs de eventos do Windows", intro:"O Windows registra tudo em logs de eventos: logins, erros, alertas. É onde o analista reconstrói o que aconteceu. Modelo: Get-WinEvent -LogName Security lê o log de segurança.", goals:[
+  ps18: {tab:"ps", t:"PowerShell 15 · logs de eventos do Windows", intro:"O Windows registra tudo em logs de eventos: logins, erros, alertas. É onde o analista reconstrói o que aconteceu. Modelo: Get-WinEvent -LogName Security lê o log de segurança.", goals:[
     ["Ler um log de eventos (Get-WinEvent)", l=>/get-winevent\b/i.test(l)],
     ["Escolher o log de Segurança (-LogName Security)", l=>/get-winevent/i.test(l)&&/security/i.test(l)],
     ["Pegar só os eventos mais recentes (-MaxEvents)", l=>/get-winevent/i.test(l)&&/-maxevents\b/i.test(l)],
     ["Filtrar um tipo de evento (Where-Object por Id)", l=>/where(-object)?\b|\?\s*{/i.test(l)&&/id/i.test(l)]
   ]},
-  ps19: {tab:"ps", t:"PS 19 · persistência (tarefas agendadas)", intro:"Pra sobreviver a reinícios, o malware se agenda pra rodar sozinho. As tarefas agendadas são o esconderijo favorito. Modelo: Get-ScheduledTask lista as tarefas; procure as suspeitas.", goals:[
+  ps19: {tab:"ps", t:"PowerShell 16 · persistência (tarefas agendadas)", intro:"Pra sobreviver a reinícios, o malware se agenda pra rodar sozinho. As tarefas agendadas são o esconderijo favorito. Modelo: Get-ScheduledTask lista as tarefas; procure as suspeitas.", goals:[
     ["Listar as tarefas agendadas (Get-ScheduledTask)", l=>/get-scheduledtask\b/i.test(l)],
     ["Filtrar só as tarefas ativas (Ready/Running)", l=>/where(-object)?\b|\?\s*{/i.test(l)&&/(ready|running|state)/i.test(l)],
     ["Ver as tarefas de inicialização automática", l=>/get-scheduledtask/i.test(l)&&/(logon|boot|startup)/i.test(l)||/get-ciminstance|get-wmiobject/i.test(l)],
     ["Checar informações do sistema (systeminfo)", l=>/^\s*systeminfo\b|get-computerinfo\b/i.test(l)]
   ]},
-  ps20: {tab:"ps", t:"PS 20 · desafio final (pipeline de analista)", intro:"O poder do PowerShell é encadear comandos com o | (pipe): pega a saída de um e joga no próximo. Monte investigações completas numa linha só. Modelo: Get-Process | Sort-Object CPU -Descending | Select-Object -First 5.", goals:[
+  ps20: {tab:"ps", t:"PowerShell 17 · desafio final (pipeline de analista)", intro:"O poder do PowerShell é encadear comandos com o | (pipe): pega a saída de um e joga no próximo. Monte investigações completas numa linha só. Modelo: Get-Process | Sort-Object CPU -Descending | Select-Object -First 5.", goals:[
     ["Usar o pipe | para encadear comandos", l=>/\|/.test(l)&&/(get-process|get-service|get-childitem|gci|ls)/i.test(l)],
     ["Filtrar com Where-Object no meio do pipe", l=>/\|/.test(l)&&/where(-object)?\b|\?\s*{/i.test(l)],
     ["Ordenar e pegar o Top N (Sort + Select -First)", l=>/sort(-object)?\b/i.test(l)&&/-first\b/i.test(l)],
@@ -1149,109 +1149,109 @@ const MISSIONS = {
   ]},
 
   /* ===================== LINUX ===================== */
-  sh3: {tab:"sh", t:"Linux 03 · navegação", intro:"No Linux você vive no terminal. Modelo: pwd mostra onde você está; cd muda de pasta; ls -a mostra até os arquivos ocultos (que começam com ponto).", goals:[
+  sh3: {tab:"sh", t:"Linux 02 · navegação", intro:"No Linux você vive no terminal. Modelo: pwd mostra onde você está; cd muda de pasta; ls -a mostra até os arquivos ocultos (que começam com ponto).", goals:[
     ["Ver a pasta atual (pwd)", l=>/^\s*pwd\b/.test(l)],
     ["Entrar numa pasta com cd", l=>/^\s*cd\s+\S/.test(l)],
     ["Listar inclusive os ocultos (ls -a)", l=>/^\s*ls\b/.test(l)&&/-[a-z]*a/.test(l)],
     ["Voltar para a pasta home (cd ~ ou cd)", l=>/^\s*cd\s*(~)?\s*$/.test(l)||/^\s*cd\s+~/.test(l)]
   ]},
-  sh4: {tab:"sh", t:"Linux 04 · ver arquivos", intro:"Investigar é ler. Modelo: cat mostra o arquivo todo; head as primeiras linhas; tail as últimas (ótimo para ver o fim de um log).", goals:[
+  sh4: {tab:"sh", t:"Linux 03 · ver arquivos", intro:"Investigar é ler. Modelo: cat mostra o arquivo todo; head as primeiras linhas; tail as últimas (ótimo para ver o fim de um log).", goals:[
     ["Mostrar um arquivo inteiro (cat)", l=>/^\s*cat\s+\S/.test(l)],
     ["Ver as primeiras linhas (head)", l=>/^\s*head\b/.test(l)],
     ["Ver as últimas linhas (tail)", l=>/^\s*tail\b/.test(l)],
     ["Ver um arquivo página a página (less ou more)", l=>/^\s*(less|more)\b/.test(l)]
   ]},
-  sh5: {tab:"sh", t:"Linux 05 · permissões", intro:"No Linux cada arquivo tem dono e permissões (ler/escrever/executar). Permissão errada é falha de segurança. Modelo: ls -l mostra as permissões (rwx); chmod muda.", goals:[
+  sh5: {tab:"sh", t:"Linux 04 · permissões", intro:"No Linux cada arquivo tem dono e permissões (ler/escrever/executar). Permissão errada é falha de segurança. Modelo: ls -l mostra as permissões (rwx); chmod muda.", goals:[
     ["Listar com permissões (ls -l)", l=>/^\s*ls\b/.test(l)&&/-[a-z]*l/.test(l)],
     ["Ver dono e detalhes de um arquivo (stat)", l=>/^\s*stat\b/.test(l)],
     ["Mudar as permissões de um arquivo (chmod)", l=>/^\s*chmod\b/.test(l)],
     ["Mudar o dono de um arquivo (chown)", l=>/^\s*chown\b/.test(l)]
   ]},
-  sh6: {tab:"sh", t:"Linux 06 · criar, copiar, mover", intro:"Montar pasta de evidência e preservar provas. Modelo: touch cria arquivo vazio; mkdir cria pasta; cp copia; mv move/renomeia; rm apaga (cuidado!).", goals:[
+  sh6: {tab:"sh", t:"Linux 05 · criar, copiar, mover", intro:"Montar pasta de evidência e preservar provas. Modelo: touch cria arquivo vazio; mkdir cria pasta; cp copia; mv move/renomeia; rm apaga (cuidado!).", goals:[
     ["Criar um arquivo vazio (touch)", l=>/^\s*touch\b/.test(l)],
     ["Criar uma pasta (mkdir)", l=>/^\s*mkdir\b/.test(l)],
     ["Copiar um arquivo (cp)", l=>/^\s*cp\s+\S/.test(l)],
     ["Mover ou renomear um arquivo (mv)", l=>/^\s*mv\s+\S/.test(l)]
   ]},
-  sh7: {tab:"sh", t:"Linux 07 · grep (caçar palavras)", intro:"grep é a ferramenta nº 1 de investigação: acha uma palavra dentro de arquivos enormes. Modelo: grep \"erro\" arquivo.log. Com -i ignora maiúsculas, com -n mostra o número da linha.", goals:[
+  sh7: {tab:"sh", t:"Linux 06 · grep (caçar palavras)", intro:"grep é a ferramenta nº 1 de investigação: acha uma palavra dentro de arquivos enormes. Modelo: grep \"erro\" arquivo.log. Com -i ignora maiúsculas, com -n mostra o número da linha.", goals:[
     ["Procurar uma palavra num arquivo (grep, precisa achar)", (l,d)=>/^\s*grep\b/.test(l)&&/\S+\s+\S+/.test(l.replace(/^\s*grep\s*/,""))&&Array.isArray(d)&&d.length>0],
     ["Procurar ignorando maiúsculas (grep -i, precisa achar)", (l,d)=>/^\s*grep\b/.test(l)&&/-[a-z]*i/.test(l)&&Array.isArray(d)&&d.length>0],
     ["Mostrar o número da linha (grep -n, precisa achar)", (l,d)=>/^\s*grep\b/.test(l)&&/-[a-z]*n/.test(l)&&Array.isArray(d)&&d.length>0],
     ["Contar quantas vezes apareceu (grep -c)", l=>/^\s*grep\b/.test(l)&&/-[a-z]*c/.test(l)]
   ]},
-  sh8: {tab:"sh", t:"Linux 08 · pipes (encadear comandos)", intro:"O | (pipe) é a alma do Linux: joga a saída de um comando no próximo. Modelo: cat auth.log | grep Failed | wc -l conta quantas falhas existem, numa linha só.", goals:[
+  sh8: {tab:"sh", t:"Linux 07 · pipes (encadear comandos)", intro:"O | (pipe) é a alma do Linux: joga a saída de um comando no próximo. Modelo: cat auth.log | grep Failed | wc -l conta quantas falhas existem, numa linha só.", goals:[
     ["Usar um pipe (comando | comando)", l=>/\|/.test(l)],
     ["Jogar a saída no grep (… | grep)", l=>/\|\s*grep\b/.test(l)],
     ["Contar linhas no fim do pipe (… | wc -l)", l=>/\|\s*wc\b/.test(l)&&/-[a-z]*l/.test(l)],
     ["Encadear 3 comandos ou mais com pipe", l=>(l.match(/\|/g)||[]).length>=2]
   ]},
-  sh9: {tab:"sh", t:"Linux 09 · encontrar arquivos (find)", intro:"find vasculha o disco procurando arquivos por nome, tipo ou permissão — essencial pra achar algo escondido. Modelo: find /etc -name \"*.conf\" acha todos os .conf dentro de /etc.", goals:[
+  sh9: {tab:"sh", t:"Linux 08 · encontrar arquivos (find)", intro:"find vasculha o disco procurando arquivos por nome, tipo ou permissão — essencial pra achar algo escondido. Modelo: find /etc -name \"*.conf\" acha todos os .conf dentro de /etc.", goals:[
     ["Procurar arquivos por nome (find -name)", l=>/^\s*find\b/.test(l)&&/-name\b/.test(l)],
     ["Procurar a partir de uma pasta específica", l=>/^\s*find\s+\/\S/.test(l)],
     ["Procurar usando curinga (* no nome)", l=>/^\s*find\b/.test(l)&&/\*/.test(l)],
     ["Procurar por tipo arquivo (find -type f)", l=>/^\s*find\b/.test(l)&&/-type\s+f\b/.test(l)]
   ]},
-  sh10: {tab:"sh", t:"Linux 10 · contar e ordenar", intro:"Pra achar padrões você conta e ordena. Modelo: sort ordena linhas; uniq -c conta repetições; wc conta linhas/palavras. Juntos acham o 'top' de qualquer coisa.", goals:[
+  sh10: {tab:"sh", t:"Linux 09 · contar e ordenar", intro:"Pra achar padrões você conta e ordena. Modelo: sort ordena linhas; uniq -c conta repetições; wc conta linhas/palavras. Juntos acham o 'top' de qualquer coisa.", goals:[
     ["Contar linhas de um arquivo (wc -l)", l=>/^\s*wc\b/.test(l)&&/-[a-z]*l/.test(l)],
     ["Ordenar linhas (sort)", l=>/(^|\|)\s*sort\b/.test(l)],
     ["Contar repetições (uniq -c)", l=>/uniq\b/.test(l)&&/-[a-z]*c/.test(l)],
     ["Ordenar do maior pro menor (sort -r)", l=>/sort\b/.test(l)&&/-[a-z]*r/.test(l)]
   ]},
-  sh11: {tab:"sh", t:"Linux 11 · fatiar texto", intro:"Logs têm colunas. Pra isolar um campo (um IP, um usuário) você corta o texto. Modelo: cut -d\" \" -f1 pega a 1ª coluna; awk é mais poderoso; tr troca caracteres.", goals:[
+  sh11: {tab:"sh", t:"Linux 10 · fatiar texto", intro:"Logs têm colunas. Pra isolar um campo (um IP, um usuário) você corta o texto. Modelo: cut -d\" \" -f1 pega a 1ª coluna; awk é mais poderoso; tr troca caracteres.", goals:[
     ["Isolar uma coluna com cut (-f)", l=>/^\s*cut\b|\|\s*cut\b/.test(l)&&/-f/.test(l)],
     ["Definir o separador do cut (-d)", l=>/cut\b/.test(l)&&/-d/.test(l)],
     ["Usar o awk para pegar um campo ($1, $2…)", l=>/awk\b/.test(l)&&/\$\d/.test(l)],
     ["Trocar ou remover caracteres (tr)", l=>/(^|\|)\s*tr\b/.test(l)]
   ]},
-  sh12: {tab:"sh", t:"Linux 12 · processos", intro:"Como no Windows, você lista processos pra achar o intruso. Modelo: ps aux lista todos; top mostra em tempo real; kill encerra pelo PID.", goals:[
+  sh12: {tab:"sh", t:"Linux 11 · processos", intro:"Como no Windows, você lista processos pra achar o intruso. Modelo: ps aux lista todos; top mostra em tempo real; kill encerra pelo PID.", goals:[
     ["Listar os processos (ps)", l=>/^\s*ps\b/.test(l)],
     ["Listar todos os processos (ps aux)", l=>/^\s*ps\b/.test(l)&&/aux|-e/.test(l)],
     ["Ver os processos em tempo real (top)", l=>/^\s*top\b/.test(l)],
     ["Encerrar um processo pelo PID (kill)", l=>/^\s*kill\b/.test(l)]
   ]},
-  sh13: {tab:"sh", t:"Linux 13 · conhecendo o sistema", intro:"Antes de defender, você reconhece a máquina: qual sistema, quanto disco e memória, há quanto tempo está ligada. Modelo: uname -a, df -h, free -h, uptime.", goals:[
+  sh13: {tab:"sh", t:"Linux 12 · conhecendo o sistema", intro:"Antes de defender, você reconhece a máquina: qual sistema, quanto disco e memória, há quanto tempo está ligada. Modelo: uname -a, df -h, free -h, uptime.", goals:[
     ["Ver informações do sistema (uname -a)", l=>/^\s*uname\b/.test(l)],
     ["Ver o espaço em disco (df)", l=>/^\s*df\b/.test(l)],
     ["Ver a memória (free)", l=>/^\s*free\b/.test(l)],
     ["Ver há quanto tempo está ligada (uptime)", l=>/^\s*uptime\b/.test(l)]
   ]},
-  sh14: {tab:"sh", t:"Linux 14 · usuários do sistema", intro:"Contas de usuário ficam em /etc/passwd. Você confere quem existe e quem tem poderes. Modelo: whoami diz quem você é; id mostra seus grupos; cat /etc/passwd lista as contas.", goals:[
+  sh14: {tab:"sh", t:"Linux 13 · usuários do sistema", intro:"Contas de usuário ficam em /etc/passwd. Você confere quem existe e quem tem poderes. Modelo: whoami diz quem você é; id mostra seus grupos; cat /etc/passwd lista as contas.", goals:[
     ["Ver quem você é (whoami)", l=>/^\s*whoami\b/.test(l)],
     ["Ver seus grupos e IDs (id)", l=>/^\s*id\b/.test(l)],
     ["Listar as contas do sistema (cat /etc/passwd)", l=>/cat\b/.test(l)&&/\/etc\/passwd/.test(l)],
     ["Procurar contas com shell de login (grep bash em passwd)", (l,d)=>/grep\b/.test(l)&&/passwd|bash/.test(l)&&Array.isArray(d)&&d.length>0]
   ]},
-  sh15: {tab:"sh", t:"Linux 15 · rede", intro:"Investigar conexões no Linux. Modelo: ip a mostra os IPs; ss -tunl lista as portas abertas; ping testa se um host responde.", goals:[
+  sh15: {tab:"sh", t:"Linux 14 · rede", intro:"Investigar conexões no Linux. Modelo: ip a mostra os IPs; ss -tunl lista as portas abertas; ping testa se um host responde.", goals:[
     ["Ver os endereços IP (ip a / ifconfig)", l=>/^\s*ip\s+a|^\s*ifconfig\b/.test(l)],
     ["Listar as portas/conexões (ss ou netstat)", l=>/^\s*ss\b|^\s*netstat\b/.test(l)],
     ["Pingar um host (ping)", l=>/^\s*ping\b/.test(l)],
     ["Ver as conexões em escuta (ss -l)", l=>/^\s*(ss|netstat)\b/.test(l)&&/-[a-z]*l/.test(l)]
   ]},
-  sh16: {tab:"sh", t:"Linux 16 · hash e codificação", intro:"Verificar integridade e reconhecer dados codificados. Modelo: sha256sum gera o hash; base64 codifica/decodifica (atacantes escondem comandos em base64).", goals:[
+  sh16: {tab:"sh", t:"Linux 15 · hash e codificação", intro:"Verificar integridade e reconhecer dados codificados. Modelo: sha256sum gera o hash; base64 codifica/decodifica (atacantes escondem comandos em base64).", goals:[
     ["Gerar o hash SHA-256 de um arquivo (sha256sum)", l=>/^\s*sha256sum\b/.test(l)],
     ["Gerar o hash MD5 (md5sum)", l=>/^\s*md5sum\b/.test(l)],
     ["Codificar algo em base64", l=>/base64\b/.test(l)&&!/-d\b|--decode/.test(l)],
     ["Decodificar base64 (base64 -d)", l=>/base64\b/.test(l)&&/-d\b|--decode/.test(l)]
   ]},
-  sh17: {tab:"sh", t:"Linux 17 · investigando o auth.log", intro:"O /var/log/auth.log registra logins e tentativas. Um ataque de força bruta deixa muitas linhas 'Failed password'. Modelo: grep -c \"Failed password\" conta as falhas. Investigue o ataque.", goals:[
+  sh17: {tab:"sh", t:"Linux 16 · investigando o auth.log", intro:"O /var/log/auth.log registra logins e tentativas. Um ataque de força bruta deixa muitas linhas 'Failed password'. Modelo: grep -c \"Failed password\" conta as falhas. Investigue o ataque.", goals:[
     ["Entrar em /var/log", l=>/\bcd\s+\/var\/log\b/.test(l)],
     ["Procurar as falhas de senha (grep Failed, precisa achar)", (l,d)=>/grep\b/i.test(l)&&/fail/i.test(l)&&Array.isArray(d)&&d.length>0],
     ["Contar as falhas (grep -c ou | wc -l, resultado > 0)", (l,d)=>/fail/i.test(l)&&(/grep[^|]*-[a-z]*c/i.test(l)||/\|\s*wc\b/.test(l))&&d&&/[1-9]/.test(d.join(" "))],
     ["Procurar os logins aceitos (grep Accepted, precisa achar)", (l,d)=>/grep\b/i.test(l)&&/accepted/i.test(l)&&Array.isArray(d)&&d.length>0]
   ]},
-  sh18: {tab:"sh", t:"Linux 18 · achar o IP atacante", intro:"Quem mais atacou? Você extrai os IPs das falhas, conta e ordena. Modelo: grep Failed auth.log | awk '{print $NF}' | sort | uniq -c | sort -rn — o campeão aparece no topo.", goals:[
+  sh18: {tab:"sh", t:"Linux 17 · achar o IP atacante", intro:"Quem mais atacou? Você extrai os IPs das falhas, conta e ordena. Modelo: grep Failed auth.log | awk '{print $NF}' | sort | uniq -c | sort -rn — o campeão aparece no topo.", goals:[
     ["Pegar as linhas de falha (grep Failed, precisa achar)", (l,d)=>/grep\b/i.test(l)&&/fail/i.test(l)&&Array.isArray(d)&&d.length>0],
     ["Isolar o campo do IP (awk ou cut)", l=>/\|/.test(l)&&/(awk\b.*\$|cut\b.*-f)/.test(l)],
     ["Contar os IPs repetidos (sort | uniq -c)", (l,d)=>/sort\b/.test(l)&&/uniq\b/.test(l)&&/-[a-z]*c/.test(l)&&Array.isArray(d)&&d.length>0],
     ["Ordenar do que mais atacou pro que menos (sort -rn)", (l,d)=>((l.match(/sort\b/g)||[]).length>=2||(/sort\b/.test(l)&&/-[a-z]*r/.test(l)))&&Array.isArray(d)&&d.length>0]
   ]},
-  sh19: {tab:"sh", t:"Linux 19 · caça a permissões perigosas", intro:"Arquivos com permissão aberta demais são portas pra invasão. Você usa find pra caçá-los. Modelo: find / -perm -4000 acha arquivos SUID (que rodam como root). Avançado e valioso.", goals:[
+  sh19: {tab:"sh", t:"Linux 18 · caça a permissões perigosas", intro:"Arquivos com permissão aberta demais são portas pra invasão. Você usa find pra caçá-los. Modelo: find / -perm -4000 acha arquivos SUID (que rodam como root). Avançado e valioso.", goals:[
     ["Procurar arquivos por permissão (find -perm)", l=>/find\b/.test(l)&&/-perm\b/.test(l)],
     ["Procurar a partir da raiz (find /)", l=>/^\s*find\s+\/\s|^\s*find\s+\/\s*-/.test(l)||/^\s*find\s+\/\b/.test(l)],
     ["Procurar arquivos de um dono específico (-user)", l=>/find\b/.test(l)&&/-user\b/.test(l)],
     ["Jogar o resultado no grep pra filtrar", l=>/find\b/.test(l)&&/\|\s*grep\b/.test(l)]
   ]},
-  sh20: {tab:"sh", t:"Linux 20 · desafio final (one-liner de investigação)", intro:"Um analista resolve um caso numa linha só, encadeando tudo. Monte pipelines que leem, filtram, cortam, contam e ordenam. Esse é o nível profissional de Linux.", goals:[
+  sh20: {tab:"sh", t:"Linux 19 · desafio final (one-liner de investigação)", intro:"Um analista resolve um caso numa linha só, encadeando tudo. Monte pipelines que leem, filtram, cortam, contam e ordenam. Esse é o nível profissional de Linux.", goals:[
     ["Montar um pipe com 3 comandos ou mais (precisa dar resultado)", (l,d)=>(l.match(/\|/g)||[]).length>=2&&Array.isArray(d)&&d.length>0],
     ["Combinar grep + (awk ou cut) no mesmo pipe", (l,d)=>/grep\b/.test(l)&&/(awk\b|cut\b)/.test(l)&&/\|/.test(l)&&Array.isArray(d)&&d.length>0],
     ["Terminar o pipe contando ou ordenando (wc/sort/uniq)", (l,d)=>/\|\s*(wc|sort|uniq)\b/.test(l)&&Array.isArray(d)&&d.length>0],
@@ -1259,31 +1259,31 @@ const MISSIONS = {
   ]},
 
   /* ===================== PYTHON ===================== */
-  py4: {tab:"py", t:"Python 04 · números e contas", intro:"Variáveis guardam números também, e o Python faz contas. Modelo: a = 10 / b = 3 / print(a + b). Experimente +, -, *, / e ** (potência).", goals:[
+  py4: {tab:"py", t:"Python 02 · números e contas", intro:"Variáveis guardam números também, e o Python faz contas. Modelo: a = 10 / b = 3 / print(a + b). Experimente +, -, *, / e ** (potência).", goals:[
     ["Criar duas variáveis com números", c=>/^\s*\w+\s*=\s*\d+/m.test(c)&&(c.match(/^\s*\w+\s*=\s*\d+/gm)||[]).length>=2],
     ["Fazer uma conta e mostrar com print", c=>/print\s*\(/.test(c)&&/[-+*/]/.test(c)],
     ["Usar a potência (**) em algum lugar", c=>/\*\*/.test(c)],
     ["Ver um resultado de conta na tela", (c,o)=>/\d/.test(o)&&/print/.test(c)]
   ]},
-  py5: {tab:"py", t:"Python 05 · textos (strings)", intro:"Texto em Python é 'string'. Ele tem ferramentas prontas. Modelo: nome = \"davi\" / print(nome.upper()) vira DAVI. Experimente .upper(), .lower() e len().", goals:[
+  py5: {tab:"py", t:"Python 03 · textos (strings)", intro:"Texto em Python é 'string'. Ele tem ferramentas prontas. Modelo: nome = \"davi\" / print(nome.upper()) vira DAVI. Experimente .upper(), .lower() e len().", goals:[
     ["Criar uma variável de texto", c=>/^\s*\w+\s*=\s*["'].*["']/m.test(c)],
     ["Deixar o texto em MAIÚSCULAS (.upper())", c=>/\.upper\s*\(/.test(c)],
     ["Deixar em minúsculas (.lower())", c=>/\.lower\s*\(/.test(c)],
     ["Mostrar o tamanho do texto na tela (len + Executar)", (c,o)=>/len\s*\(/.test(c)&&/\d/.test(o)]
   ]},
-  py6: {tab:"py", t:"Python 06 · juntar texto e variável (f-string)", intro:"f-string encaixa variáveis dentro do texto. Modelo: print(f\"Olá {nome}, você tem {idade} anos\"). O f liga o modo mágico e o {} vira o valor.", goals:[
+  py6: {tab:"py", t:"Python 04 · juntar texto e variável (f-string)", intro:"f-string encaixa variáveis dentro do texto. Modelo: print(f\"Olá {nome}, você tem {idade} anos\"). O f liga o modo mágico e o {} vira o valor.", goals:[
     ["Criar duas variáveis (nome e mais uma)", c=>(c.match(/^\s*\w+\s*=/gm)||[]).length>=2],
     ["Usar f-string no print (f\"…\")", c=>/print\s*\(\s*f["']/.test(c)],
     ["Encaixar duas variáveis dentro do texto ({} {})", c=>(c.match(/\{[^}]+\}/g)||[]).length>=2],
     ["Ver a frase montada na tela", (c,o)=>/print\s*\(\s*f/.test(c)&&o.trim().length>0]
   ]},
-  py7: {tab:"py", t:"Python 07 · perguntar ao usuário", intro:"input() pega o que a pessoa digita — mas sempre como texto. Pra usar como número você converte com int(). Modelo: idade = int(input(\"Idade: \")). Escreva a resposta na caixa Entradas.", goals:[
+  py7: {tab:"py", t:"Python 05 · perguntar ao usuário", intro:"input() pega o que a pessoa digita — mas sempre como texto. Pra usar como número você converte com int(). Modelo: idade = int(input(\"Idade: \")). Escreva a resposta na caixa Entradas.", goals:[
     ["Perguntar algo com input()", c=>/input\s*\(/.test(c)],
     ["Converter a resposta para número (int())", c=>/int\s*\(\s*input/.test(c)||/int\s*\(\s*\w+\s*\)/.test(c)],
     ["Usar o valor digitado em algo (print ou conta)", c=>/input\s*\(/.test(c)&&/print\s*\(/.test(c)],
     ["Ver o resultado na tela", (c,o)=>o.trim().length>0&&/input/.test(c)]
   ]},
-  py8: {tab:"py", t:"Python 08 · decisões (if / elif / else)", intro:"O programa escolhe caminhos. Modelo: if nota >= 7: aprovado / elif nota >= 5: recuperação / else: reprovado. Cada : abre um bloco indentado.", goals:[
+  py8: {tab:"py", t:"Python 07 · decisões (if / elif / else)", intro:"O programa escolhe caminhos. Modelo: if nota >= 7: aprovado / elif nota >= 5: recuperação / else: reprovado. Cada : abre um bloco indentado.", goals:[
     ["Usar if (se)", c=>/^\s*if\b.*:\s*$/m.test(c)],
     ["Usar elif (senão se)", c=>/^\s*elif\b.*:\s*$/m.test(c)],
     ["Usar else (senão)", c=>/^\s*else\s*:\s*$/m.test(c)],
@@ -1365,9 +1365,11 @@ const MISSIONS = {
   ]}
 };
 const mSel = $("#mSel");
+const MORDER = ["ps4","ps5","ps6","ps7","ps8","ps9","ps10","ps11","ps12","ps13","ps14","ps15","ps16","ps17","ps18","ps19","ps20","ps1","ps2","ps3","sh1","sh3","sh4","sh5","sh6","sh7","sh8","sh9","sh10","sh11","sh12","sh13","sh14","sh15","sh16","sh17","sh18","sh19","sh20","sh2","py1","py4","py5","py6","py7","py2","py8","py3","py9","py10","py11","py12","py13","py14","py15","py16","py17","py18","py19","py20"];
+const mord = k => { const i = MORDER.indexOf(k); return i < 0 ? 999 : i; };
 function renderMission() {
   const m = MISSIONS[S.mission];
-  mSel.innerHTML = Object.entries(MISSIONS).filter(([k, x]) => x.tab === m.tab).map(([k, x]) => { const d = (S.done[k] || []).filter(Boolean).length; return `<option value="${k}">${d === x.goals.length ? "✓ " : ""}${esc(x.t)}</option>`; }).join("");
+  mSel.innerHTML = Object.entries(MISSIONS).filter(([k, x]) => x.tab === m.tab).sort((a, b) => mord(a[0]) - mord(b[0])).map(([k, x]) => { const d = (S.done[k] || []).filter(Boolean).length; return `<option value="${k}">${d === x.goals.length ? "✓ " : ""}${esc(x.t)}</option>`; }).join("");
   mSel.value = S.mission;
   $("#mIntro").textContent = m.intro;
   const d = S.done[S.mission] || [];
@@ -1432,7 +1434,7 @@ function setView(v) {
   if (v === "siem") { renderSiemHome(); window.scrollTo(0, 0); return; }
   if (v === "crack") { renderCrackHome(); window.scrollTo(0, 0); return; }
   if (v === "pentest") { renderPentestHome(); window.scrollTo(0, 0); return; }
-  if (MISSIONS[S.mission].tab !== v) { S.mission = Object.keys(MISSIONS).find(k => MISSIONS[k].tab === v); renderMission(); }
+  if (MISSIONS[S.mission].tab !== v) { S.mission = Object.keys(MISSIONS).filter(k => MISSIONS[k].tab === v).sort((a, b) => mord(a) - mord(b))[0]; renderMission(); }
   if (v === "ps") { psIn.focus(); liveTranslate(psIn.value); } else if (v === "sh") { $("#shIn").focus(); shLive(); } else { src.focus(); pyLive(); if (!py && !loading) loadPy().catch(() => {}); }
 }
 document.querySelectorAll(".tab").forEach(t => t.addEventListener("click", () => setView(t.dataset.v)));
