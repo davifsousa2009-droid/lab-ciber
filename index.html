@@ -1613,9 +1613,9 @@ function context() {
   const goals = m.goals.map((g, i) => `${d[i] ? "[x]" : "[ ]"} ${g[0]}`).join("\n");
   const toolName = view === "ps" ? "terminal PowerShell simulado" : view === "sh" ? "terminal Linux (bash) simulado" : "editor Python";
   let c = `Ferramenta aberta: ${toolName}\nMissão: ${m.t}\n${m.intro}\nObjetivos:\n${goals}\n`;
-  if (view === "ps") c += `Pasta atual: ${cwdStr()}\nÚltimos comandos e saídas:\n${psOut.textContent.split("\n").slice(-40).join("\n")}`;
-  else if (view === "sh") c += `Terminal Linux — últimos comandos e saídas (o caminho aparece antes do $):\n${(document.getElementById("shOut") || {}).textContent.split("\n").slice(-40).join("\n")}`;
-  else c += `Código atual:\n${src.value}\nEntradas: ${pyIn.value}\nÚltima saída:\n${pyOut.textContent.slice(-1500)}`;
+  if (view === "ps") c += `Pasta atual: ${cwdStr()}\nÚltimos comandos e saídas:\n${psOut.textContent.split("\n").slice(-18).join("\n")}`;
+  else if (view === "sh") c += `Terminal Linux — últimos comandos e saídas (o caminho aparece antes do $):\n${(document.getElementById("shOut") || {}).textContent.split("\n").slice(-18).join("\n")}`;
+  else c += `Código atual:\n${src.value}\nEntradas: ${pyIn.value}\nÚltima saída:\n${pyOut.textContent.slice(-600)}`;
   return c;
 }
 const RULES = `Você é o tutor do Lab Ciber, para o Davi, estudante de técnico em informática (SENAI) começando em cibersegurança e Python. Responda em português do Brasil, no máximo 110 palavras, frases curtas. Sempre traduza termos em inglês (ex.: "Get = pegar", "Failed = falhou").
@@ -1633,18 +1633,21 @@ async function askTutor(q, label) {
   if (busy || (!sample && !TUTOR_API)) return; busy = true;
   addMsg("me", label || q);
   const box = addMsg("ai", "Pensando…");
-  const msgs = [...convo.slice(-6), {role: "user", content: `${RULES}\n\nCONTEXTO DA TELA:\n${context()}\n\nPERGUNTA DO DAVI:\n${q}`}];
   try {
     let answer;
     if (sample) {
+      const msgs = [...convo.slice(-6), {role: "user", content: `${RULES}\n\nCONTEXTO DA TELA:\n${context()}\n\nPERGUNTA DO DAVI:\n${q}`}];
       const r = await sample(msgs, {cache: false, onText: ({text}) => { box.textContent = text; chat.scrollTop = 1e9; }});
       answer = r.text;
     } else {
+      // Groq (free): mensagem enxuta — o Worker já tem a "persona" no SYSTEM, então não repetimos as RULES, e cortamos o histórico pra economizar tokens.
+      const msgs = [{role: "user", content: `CONTEXTO DA TELA:\n${context()}\n\nPERGUNTA DO DAVI:\n${q}`}];
       const resp = await fetch(TUTOR_API, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({messages: msgs})});
       if (!resp.ok) throw new Error("http " + resp.status);
       const d = await resp.json();
       answer = d.text || "Não consegui responder agora.";
     }
+    if (/rate.?limit|TPM|tokens per minute/i.test(answer)) answer = "⏳ Muitas perguntas em pouco tempo (limite gratuito do tutor). Espere uns 15 segundos e tente de novo.";
     box.textContent = answer; convo.push({role: "user", content: q}, {role: "assistant", content: answer});
   } catch (e) {
     if (e && e.code === "not_granted") { $("#tutorBox").hidden = true; }
