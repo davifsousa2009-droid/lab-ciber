@@ -109,6 +109,9 @@ select{width:100%;min-height:40px;background:var(--surf2);border:1px solid var(-
 .ps.lx .cmd{color:#8be9fd}.ps.lx .str{color:#f1fa8c}.ps.lx .par{color:#bd93f9}
 .ps.lx .err{color:#ff6b6b;background:#2a0f14}
 [hidden]{display:none!important}
+#sqlIn{width:100%;min-height:96px;background:#0b0e10;border:1px solid var(--line);border-radius:6px;padding:10px;font:14px var(--mono);color:var(--text);resize:vertical}
+.redesv .chip{max-width:100%}
+#comps .excard .bar2{width:100%;max-width:none}
 /* ---------- tela inicial ---------- */
 body.home main{grid-template-columns:1fr;height:auto}
 body.home aside{display:none}
@@ -202,6 +205,7 @@ table.logt tr:hover td{background:#171c20}
         <div><h1>Escolha sua ferramenta</h1><p>Cada app é uma ferramenta que profissionais de segurança usam de verdade. Em cada uma você aprende o conceito, cumpre missões com ajudante e tutor, e vê o lado do ataque e o da defesa.</p></div>
         <div class="stat"><div><b id="hDone">0</b><span>objetivos concluídos</span></div><div><b id="hMis">0</b><span>missões completas</span></div><div><b id="hApps">2/6</b><span>apps liberados</span></div></div>
       </div>
+      <div class="sec"><h2>Suas competências <small>o que você precisa sair sabendo</small></h2><div class="exgrid" id="comps"></div></div>
       <div class="sec"><h2>Apps <small>clique para abrir</small></h2><div class="apps" id="apps"></div></div>
       <div class="sec"><h2>A trilha <small>dez/2026 → dez/2028</small></h2><div class="trail" id="trail"></div></div>
       <div class="sec"><h2>Ferramentas que você vai conhecer <small>nomes que aparecem em toda vaga da área</small></h2><div class="tools" id="tools"></div></div>
@@ -257,6 +261,10 @@ table.logt tr:hover td{background:#171c20}
     <div class="view examv" id="v-crack" hidden>
       <div id="crWrap"></div>
     </div>
+    <div class="view examv" id="v-sql" hidden><div id="sqlWrap" style="display:flex;flex-direction:column;gap:10px;max-width:860px;width:100%;margin:0 auto"></div></div>
+    <div class="view redesv" id="v-cripto" hidden></div>
+    <div class="view redesv" id="v-social" hidden></div>
+    <div class="view redesv" id="v-base" hidden></div>
     <div class="view" id="v-pentest" hidden>
       <div id="ptMission"></div>
       <div class="win">
@@ -1409,6 +1417,10 @@ const APPS = [
   {id:"siem", ic:"≋", img:"img/siem.png", c:"#a78bfa", n:"Central de Logs", r:"O trabalho do analista SOC: juntar logs de várias fontes, filtrar no meio do ruído e caçar o ataque. Investigação real com correção."},
   {id:"crack", ic:"#", img:"img/crack.png", c:"#fb7185", n:"Quebra de Senhas", r:"Ataque um banco de hashes vazado: dicionário, força bruta, rainbow tables e salting — com SHA-256 de verdade. Atacar pra entender como defender."},
   {id:"pentest", ic:">_", img:"img/pentest.png", c:"#4ade80", n:"Terminal de Pentest", r:"As ferramentas de verdade por linha de comando: nmap, hashcat, john, hydra, tcpdump. O lab inteiro no terminal, como um profissional usa."},
+  {id:"sql", ic:"db", c:"#fbbf24", n:"Banco de Dados (SQL)", r:"Olhe um banco de verdade: tabelas, filtros, JOIN e auditoria de contas para descobrir uma invasão."},
+  {id:"cripto", ic:"⚿", c:"#2dd4bf", n:"Criptografia", r:"Base64, César, XOR, hash, AES e RSA: faça com as próprias mãos e saiba quando usar cada um."},
+  {id:"social", ic:"!", c:"#fb923c", n:"Engenharia Social", r:"Reconheça phishing, golpes por telefone e acesso físico, e saiba como reagir."},
+  {id:"base", ic:"01", c:"#cbd5e1", n:"Conceitos de Informática", r:"Binário, hexadecimal, memória, processos, portas e permissões: a base de tudo."},
   {id:"prova", ic:"✓", c:"#f472b6", n:"Provas", r:"Teste seu conhecimento SEM nenhuma ajuda — múltipla escolha, com nota e correção no fim. É aqui que você descobre o que realmente sabe."},
   {id:"vb", ic:"▣", c:"#38bdf8", n:"Laboratório VirtualBox", r:"Guias para montar sua rede isolada com VMs leves e praticar ataque e defesa com segurança."}
 ];
@@ -1418,9 +1430,11 @@ function renderHome() {
   const tot = {}, dn = {};
   Object.entries(MISSIONS).forEach(([k, m]) => { tot[m.tab] = (tot[m.tab] || 0) + m.goals.length; dn[m.tab] = (dn[m.tab] || 0) + (S.done[k] || []).filter(Boolean).length; });
   $("#apps").innerHTML = APPS.map(a => { const on = !!$("#v-" + a.id); const t = tot[a.id] || 0, d = dn[a.id] || 0;
-    const ft = a.id === "prova" ? `<span class="selo on">Disponível</span><span style="font-size:12px;color:var(--mut)">${Object.keys(EXAMS).length} provas</span>` : a.id === "redes" ? `<span class="selo on">Disponível</span><span style="font-size:12px;color:var(--mut)">conceitos + desafio</span>` : a.id === "siem" ? `<span class="selo on">Disponível</span><span style="font-size:12px;color:var(--mut)">investigação real</span>` : a.id === "crack" ? `<span class="selo on">Disponível</span><span style="font-size:12px;color:var(--mut)">SHA-256 real</span>` : a.id === "pentest" ? `<span class="selo on">Disponível</span><span style="font-size:12px;color:var(--mut)">nmap · hashcat · tcpdump</span>` : on ? `<span class="selo on">Disponível</span><span class="bar2" title="${d}/${t} objetivos"><i style="width:${t ? d / t * 100 : 0}%"></i></span>` : '<span class="selo">Em construção</span>';
+    const cp = ["sql","cripto","social","base"].includes(a.id) && compList().find(c => c[0] === a.id);
+    const ft = cp ? `<span class="selo on">Disponível</span><span class="bar2" title="${cp[2][0]}/${cp[2][1]}"><i style="width:${cp[2][0] / cp[2][1] * 100}%"></i></span>` : a.id === "prova" ? `<span class="selo on">Disponível</span><span style="font-size:12px;color:var(--mut)">${Object.keys(EXAMS).length} provas</span>` : a.id === "redes" ? `<span class="selo on">Disponível</span><span style="font-size:12px;color:var(--mut)">conceitos + desafio</span>` : a.id === "siem" ? `<span class="selo on">Disponível</span><span style="font-size:12px;color:var(--mut)">investigação real</span>` : a.id === "crack" ? `<span class="selo on">Disponível</span><span style="font-size:12px;color:var(--mut)">SHA-256 real</span>` : a.id === "pentest" ? `<span class="selo on">Disponível</span><span style="font-size:12px;color:var(--mut)">nmap · hashcat · tcpdump</span>` : on ? `<span class="selo on">Disponível</span><span class="bar2" title="${d}/${t} objetivos"><i style="width:${t ? d / t * 100 : 0}%"></i></span>` : '<span class="selo">Em construção</span>';
     const icon = a.img ? `<span class="ic icimg" style="border-color:${a.c}55"><img src="${a.img}" alt="" loading="lazy"></span>` : `<span class="ic" style="color:${a.c};border-color:${a.c}55">${esc(a.ic)}</span>`;
     return `<button class="app" type="button" data-app="${a.id}" ${on ? "" : "disabled"}>${icon}<span class="nm">${esc(a.n)}</span><span class="re">${esc(a.r)}</span><span class="ft">${ft}</span></button>`; }).join("");
+  renderComps();
   $("#trail").innerHTML = TRAIL.map(t => `<div class="pcard"><small>${esc(t[0])}</small><h3>${esc(t[1])}</h3><p>${esc(t[2])}</p></div>`).join("");
   $("#tools").innerHTML = TOOLS.map(t => `<div class="tool"><b>${esc(t[0])}</b><span>${esc(t[1])}</span><em>${esc(t[2])}</em></div>`).join("");
   const allD = Object.values(dn).reduce((a, b) => a + b, 0);
@@ -1438,8 +1452,10 @@ function setView(v) {
   document.querySelectorAll(".tab").forEach(t => t.setAttribute("aria-selected", t.dataset.v === v));
   document.querySelectorAll(".work > .view").forEach(x => x.hidden = x.id !== "v-" + v);
   document.body.classList.toggle("home", v === "home");
-  document.body.classList.toggle("exam", v === "prova" || v === "redes" || v === "siem" || v === "crack" || v === "pentest");
+  document.body.classList.toggle("exam", v === "sql" || v === "cripto" || v === "social" || v === "base" || v === "prova" || v === "redes" || v === "siem" || v === "crack" || v === "pentest");
   if (v === "home") { renderHome(); window.scrollTo(0, 0); return; }
+  if (v === "sql") { renderSqlHome(); window.scrollTo(0, 0); return; }
+  if (v === "cripto" || v === "social" || v === "base") { renderSkill(v); window.scrollTo(0, 0); return; }
   if (v === "prova") { renderExamHome(); window.scrollTo(0, 0); return; }
   if (v === "redes") { renderRedesHome(); window.scrollTo(0, 0); return; }
   if (v === "siem") { renderSiemHome(); window.scrollTo(0, 0); return; }
@@ -2623,6 +2639,301 @@ function netCheck(cmd, out) {
   });
   $("#netT").addEventListener("click", () => { if (!getSelection().toString()) netIn.focus(); });
 })();
+
+/* ============ Laboratório de SQL (SQLite de verdade, no navegador) ============ */
+const SQLSEED = () => {
+  const h = s => sha256(s).slice(0, 16);
+  return `
+CREATE TABLE departamentos (id INTEGER PRIMARY KEY, nome TEXT, andar INTEGER);
+INSERT INTO departamentos VALUES (1,'TI',2),(2,'Financeiro',1),(3,'RH',1),(4,'Vendas',0);
+CREATE TABLE funcionarios (id INTEGER PRIMARY KEY, nome TEXT, cargo TEXT, salario INTEGER, departamento_id INTEGER, desligado_em TEXT);
+INSERT INTO funcionarios VALUES
+(1,'Ana Lima','Analista de Suporte',3800,1,NULL),(2,'Bruno Alves','Administrador de Redes',6500,1,NULL),
+(3,'Carla Souza','Analista Financeiro',5200,2,NULL),(4,'Diego Rocha','Vendedor',2600,4,NULL),
+(5,'Elisa Prado','Gerente de RH',7100,3,NULL),(6,'Fábio Nunes','Desenvolvedor',5800,1,'2026-09-30'),
+(7,'Gabriela Reis','Vendedora',2900,4,NULL),(8,'Heitor Melo','Auxiliar Financeiro',2400,2,NULL),
+(9,'Iara Campos','Analista de Segurança',6900,1,NULL),(10,'João Pedro','Estagiário',1400,3,'2026-11-15');
+CREATE TABLE usuarios (id INTEGER PRIMARY KEY, funcionario_id INTEGER, login TEXT, perfil TEXT, ativo INTEGER, senha_hash TEXT);
+INSERT INTO usuarios VALUES
+(1,1,'ana.lima','usuario',1,'${h("Mudar@123")}'),(2,2,'bruno.admin','admin',1,'${h("R3d3s!x9Qp")}'),
+(3,3,'carla.souza','usuario',1,'${h("carla2026")}'),(4,4,'diego.rocha','usuario',1,'${h("Mudar@123")}'),
+(5,5,'elisa.prado','usuario',1,'${h("Gato#Azul77")}'),(6,6,'fabio.dev','admin',1,'${h("senha123")}'),
+(7,7,'gabi.reis','usuario',1,'${h("Mudar@123")}'),(8,8,'heitor.melo','usuario',1,'${h("heitor10")}'),
+(9,9,'iara.sec','admin',1,'${h("T7$kLm!2zW")}'),(10,10,'joao.estagio','usuario',0,'${h("joao123")}');
+CREATE TABLE logins (id INTEGER PRIMARY KEY, usuario_id INTEGER, ip TEXT, data_hora TEXT, sucesso INTEGER);
+INSERT INTO logins VALUES
+(1,1,'192.168.1.21','2026-12-18 08:02',1),(2,2,'192.168.1.10','2026-12-18 08:05',1),(3,3,'192.168.1.33','2026-12-18 08:11',0),
+(4,3,'192.168.1.33','2026-12-18 08:12',1),(5,9,'192.168.1.15','2026-12-18 09:00',1),(6,2,'203.0.113.77','2026-12-19 02:10',0),
+(7,2,'203.0.113.77','2026-12-19 02:11',0),(8,9,'203.0.113.77','2026-12-19 02:12',0),(9,6,'203.0.113.77','2026-12-19 02:13',0),
+(10,6,'203.0.113.77','2026-12-19 02:14',0),(11,6,'203.0.113.77','2026-12-19 02:15',1),(12,6,'203.0.113.77','2026-12-19 02:40',1),
+(13,4,'198.51.100.9','2026-12-19 10:30',1),(14,5,'192.168.1.52','2026-12-19 13:00',0),(15,5,'192.168.1.52','2026-12-19 13:01',1),
+(16,7,'192.168.1.60','2026-12-20 09:14',1),(17,8,'192.168.1.34','2026-12-20 09:20',0);
+CREATE TABLE computadores (id INTEGER PRIMARY KEY, nome TEXT, so TEXT, ip TEXT, funcionario_id INTEGER);
+INSERT INTO computadores VALUES
+(1,'NB-ANA','Windows 11','192.168.1.21',1),(2,'PC-BRUNO','Ubuntu 24.04','192.168.1.10',2),(3,'PC-CARLA','Windows 10','192.168.1.33',3),
+(4,'NB-DIEGO','Windows 11','192.168.1.45',4),(5,'PC-ELISA','Windows 11','192.168.1.52',5),(6,'NB-GABI','Windows 10','192.168.1.60',7),
+(7,'PC-VELHO','Windows 7','192.168.1.99',NULL),(8,'PC-IARA','Kali Linux','192.168.1.15',9);`;
+};
+
+/* cada missão: aula, ex (exemplo em OUTRA tabela, traduzido), tarefa, sol (gabarito), dicas */
+const SQLM = [
+ {t:"Ver as tabelas do banco", a:"Um banco de dados guarda tudo em <b>tabelas</b>, parecidas com planilhas. Antes de consultar, descubra quais existem.", ex:"No terminal do SQLite: <code>.tables</code> · No MySQL: <code>SHOW TABLES;</code> (SHOW = mostrar, TABLES = tabelas)", task:"Liste as tabelas deste banco.", meta:"tables", h:["É um comando de exploração, não uma consulta SELECT.","Comece com ponto: <code>.t…</code> (tabelas em inglês)."]},
+ {t:"Ver as colunas de uma tabela", a:"Cada tabela tem <b>colunas</b> (os campos) e <b>linhas</b> (os registros). A estrutura se chama <i>schema</i>.", ex:"<code>.schema produtos</code> → schema = estrutura · No MySQL: <code>DESCRIBE produtos;</code> (describe = descrever)", task:"Veja a estrutura da tabela <b>funcionarios</b>.", meta:"schema funcionarios", h:["Use o comando de estrutura seguido do nome da tabela.","<code>.schema</code> + nome da tabela."]},
+ {t:"SELECT: ver tudo", a:"<b>SELECT</b> = selecionar. <b>FROM</b> = de onde. O <code>*</code> quer dizer “todas as colunas”.", ex:"<code>SELECT * FROM produtos;</code> → selecione tudo da tabela produtos. O <code>;</code> encerra o comando.", task:"Mostre tudo da tabela <b>funcionarios</b>.", sol:"SELECT * FROM funcionarios", h:["Você precisa de SELECT e FROM.","SELECT ⟨o quê⟩ FROM ⟨qual tabela⟩;"]},
+ {t:"Escolher colunas", a:"Analista pede só o que precisa: escreva os nomes das colunas separados por vírgula.", ex:"<code>SELECT produto, preco FROM produtos;</code> → traga só as colunas produto e preco.", task:"Mostre só o <b>nome</b> e o <b>cargo</b> dos funcionários.", sol:"SELECT nome, cargo FROM funcionarios", h:["Troque o * pelos nomes das colunas.","SELECT coluna1, coluna2 FROM tabela;"]},
+ {t:"WHERE: filtrar", a:"<b>WHERE</b> = onde. Só voltam as linhas em que a condição é verdadeira.", ex:"<code>SELECT produto FROM produtos WHERE preco &lt; 100;</code> → só produtos com preço menor que 100.", task:"Nome e salário de quem ganha <b>mais de 5000</b>.", sol:"SELECT nome, salario FROM funcionarios WHERE salario > 5000", h:["Precisa de WHERE com o sinal de maior.","SELECT … FROM … WHERE coluna > número;"]},
+ {t:"Filtrar texto", a:"Texto vai entre <b>aspas simples</b>. O <code>=</code> compara.", ex:"<code>SELECT produto FROM produtos WHERE tipo = 'cabo';</code>", task:"Mostre o <b>login</b> de todas as contas com perfil <b>admin</b> (tabela usuarios). Contas admin são o alvo favorito de invasores.", sol:"SELECT login FROM usuarios WHERE perfil='admin'", h:["Filtre pela coluna perfil.","WHERE coluna = 'texto';"]},
+ {t:"AND: duas condições", a:"<b>AND</b> = e. As duas condições precisam ser verdadeiras. <b>OR</b> = ou.", ex:"<code>WHERE tipo = 'cabo' AND estoque = 0</code> → cabos E sem estoque.", task:"Login das contas <b>admin</b> que <b>não são</b> da pessoa de id 9 em funcionario_id e estão <b>ativas</b> (ativo = 1).", sol:"SELECT login FROM usuarios WHERE perfil='admin' AND ativo=1 AND funcionario_id<>9", h:["Junte as condições com AND. “Diferente de” é <code>&lt;&gt;</code>.","WHERE a = 'x' AND b = 1 AND c <> número;"]},
+ {t:"IN e OR: lista de valores", a:"<b>IN</b> = está dentro da lista. Poupa vários OR.", ex:"<code>WHERE cor IN ('azul','verde')</code> → cor é azul ou verde.", task:"Nome e sistema (so) dos computadores com <b>Windows 7</b> ou <b>Windows 10</b> (versões sem suporte: risco).", sol:"SELECT nome, so FROM computadores WHERE so IN ('Windows 7','Windows 10')", h:["Dois valores possíveis para a mesma coluna.","WHERE coluna IN ('valor1','valor2');"]},
+ {t:"LIKE: procurar um pedaço", a:"<b>LIKE</b> = parecido com. O <code>%</code> vale por qualquer sequência de letras.", ex:"<code>WHERE produto LIKE 'Mouse%'</code> → começa com “Mouse”.", task:"Nome dos computadores cujo nome começa com <b>NB-</b> (notebooks).", sol:"SELECT nome FROM computadores WHERE nome LIKE 'NB-%'", h:["Use LIKE com o curinga %.","WHERE coluna LIKE 'começo%';"]},
+ {t:"ORDER BY: ordenar", a:"<b>ORDER BY</b> = ordenar por. <b>DESC</b> = do maior para o menor (descendente). Sem DESC, é crescente.", ex:"<code>SELECT produto, preco FROM produtos ORDER BY preco DESC;</code>", task:"Nome e salário de todos, do <b>maior</b> salário para o menor.", sol:"SELECT nome, salario FROM funcionarios ORDER BY salario DESC", ord:1, h:["Ordene pela coluna do salário, decrescente.","SELECT … FROM … ORDER BY coluna DESC;"]},
+ {t:"LIMIT: só os primeiros", a:"<b>LIMIT</b> = limite de linhas. Essencial em tabelas com milhões de registros.", ex:"<code>SELECT * FROM produtos LIMIT 5;</code> → só 5 linhas.", task:"Nome e salário dos <b>3</b> maiores salários.", sol:"SELECT nome, salario FROM funcionarios ORDER BY salario DESC LIMIT 3", ord:1, h:["Combine a ordenação da missão anterior com um limite.","… ORDER BY coluna DESC LIMIT número;"]},
+ {t:"DISTINCT: sem repetir", a:"<b>DISTINCT</b> = distintos. Cada valor aparece uma vez.", ex:"<code>SELECT DISTINCT cor FROM produtos;</code>", task:"Liste os <b>IPs diferentes</b> que aparecem na tabela logins.", sol:"SELECT DISTINCT ip FROM logins", h:["Coloque DISTINCT logo depois do SELECT.","SELECT DISTINCT coluna FROM tabela;"]},
+ {t:"COUNT: contar", a:"<b>COUNT(*)</b> conta linhas. Em vez de ler uma por uma, o banco conta.", ex:"<code>SELECT COUNT(*) FROM produtos WHERE estoque = 0;</code> → quantos estão zerados.", task:"Quantas tentativas de login <b>falharam</b> (sucesso = 0)?", sol:"SELECT COUNT(*) FROM logins WHERE sucesso=0", need:/count\s*\(/i, h:["Conte as linhas com um filtro.","SELECT COUNT(*) FROM tabela WHERE coluna = valor;"]},
+ {t:"IS NULL: campo vazio", a:"<b>NULL</b> = sem valor. Não se usa <code>= NULL</code>; usa <b>IS NULL</b> (é vazio) ou <b>IS NOT NULL</b> (não é vazio).", ex:"<code>WHERE data_entrega IS NULL</code> → ainda não entregue.", task:"Nome e data de quem <b>já foi desligado</b> (coluna desligado_em preenchida).", sol:"SELECT nome, desligado_em FROM funcionarios WHERE desligado_em IS NOT NULL", h:["Desligado = a data NÃO está vazia.","WHERE coluna IS NOT NULL;"]},
+ {t:"GROUP BY: contar por grupo", a:"<b>GROUP BY</b> = agrupar por. Junta linhas iguais e conta cada grupo. É como o analista acha quem está atacando.", ex:"<code>SELECT cor, COUNT(*) FROM produtos GROUP BY cor;</code> → quantos produtos de cada cor.", task:"Para cada <b>IP</b>, quantas tentativas <b>falharam</b>? (ip e a contagem)", sol:"SELECT ip, COUNT(*) FROM logins WHERE sucesso=0 GROUP BY ip", need:/group\s+by/i, h:["Primeiro filtre as falhas, depois agrupe por IP.","SELECT coluna, COUNT(*) FROM t WHERE … GROUP BY coluna;"]},
+ {t:"HAVING: filtrar grupos", a:"<b>HAVING</b> = tendo. É o WHERE dos grupos (vem depois do GROUP BY).", ex:"<code>SELECT cor, COUNT(*) FROM produtos GROUP BY cor HAVING COUNT(*) &gt; 10;</code>", task:"Só os IPs com <b>mais de 3</b> falhas (ip e contagem). Isso é força bruta.", sol:"SELECT ip, COUNT(*) FROM logins WHERE sucesso=0 GROUP BY ip HAVING COUNT(*)>3", need:/having/i, h:["Pegue a consulta anterior e filtre os grupos.","… GROUP BY coluna HAVING COUNT(*) > número;"]},
+ {t:"JOIN: juntar duas tabelas", a:"<b>JOIN</b> = juntar. <b>ON</b> diz qual coluna liga uma tabela à outra (ex.: o id do departamento).", ex:"<code>SELECT p.produto, c.nome FROM produtos p JOIN categorias c ON p.categoria_id = c.id;</code> → <code>p</code> e <code>c</code> são apelidos.", task:"Nome de cada funcionário e o <b>nome do departamento</b> dele.", sol:"SELECT f.nome, d.nome FROM funcionarios f JOIN departamentos d ON f.departamento_id=d.id", need:/join|where/i, h:["funcionarios.departamento_id aponta para departamentos.id.","SELECT a.col, b.col FROM t1 a JOIN t2 b ON a.chave = b.id;"]},
+ {t:"JOIN na investigação", a:"Os registros guardam só o número do usuário. O JOIN traduz o número para o nome da conta.", ex:"<code>SELECT c.nome, v.data FROM vendas v JOIN clientes c ON v.cliente_id = c.id WHERE v.total &gt; 500;</code>", task:"Acessos com <b>sucesso</b> vindos de <b>fora da empresa</b> (IP que não começa com 192.168.): login, ip e data_hora.", sol:"SELECT u.login, l.ip, l.data_hora FROM logins l JOIN usuarios u ON l.usuario_id=u.id WHERE l.sucesso=1 AND l.ip NOT LIKE '192.168.%'", h:["Junte logins com usuarios. “Não parecido” é NOT LIKE.","… FROM logins l JOIN usuarios u ON … WHERE l.sucesso = 1 AND l.ip NOT LIKE '…%';"]},
+ {t:"LEFT JOIN: quem está sobrando", a:"<b>LEFT JOIN</b> mantém todas as linhas da tabela da esquerda, mesmo sem par. O lado sem par fica NULL.", ex:"<code>SELECT c.nome FROM clientes c LEFT JOIN vendas v ON v.cliente_id = c.id WHERE v.id IS NULL;</code> → clientes que nunca compraram.", task:"Nome dos funcionários que <b>não têm computador</b> cadastrado.", sol:"SELECT f.nome FROM funcionarios f LEFT JOIN computadores c ON c.funcionario_id=f.id WHERE c.id IS NULL", h:["Parta de funcionarios e procure onde o computador ficou vazio.","FROM t1 a LEFT JOIN t2 b ON b.chave = a.id WHERE b.id IS NULL;"]},
+ {t:"Auditoria: conta de ex-funcionário", a:"Conta ativa de quem já saiu é uma das falhas mais comuns. Ninguém vigia, e a senha continua valendo.", ex:"Você já sabe as peças: JOIN, AND e IS NOT NULL.", task:"Nome e login de <b>desligados</b> cuja conta ainda está <b>ativa</b>.", sol:"SELECT f.nome, u.login FROM funcionarios f JOIN usuarios u ON u.funcionario_id=f.id WHERE f.desligado_em IS NOT NULL AND u.ativo=1", h:["Cruze funcionarios com usuarios e use duas condições.","… JOIN … ON … WHERE data IS NOT NULL AND ativo = 1;"]},
+ {t:"Auditoria: senhas repetidas", a:"O banco não guarda a senha, guarda o <b>hash</b> (impressão digital). Senhas iguais geram hashes iguais quando não há <i>salt</i>.", ex:"Para achar repetidos: agrupe pela coluna e mantenha os grupos com mais de 1.", task:"Mostre os <b>senha_hash</b> usados por <b>mais de uma</b> conta, com a quantidade.", sol:"SELECT senha_hash, COUNT(*) FROM usuarios GROUP BY senha_hash HAVING COUNT(*)>1", need:/group\s+by/i, h:["É GROUP BY + HAVING, na tabela usuarios.","SELECT col, COUNT(*) FROM t GROUP BY col HAVING COUNT(*) > 1;"]},
+ {t:"INSERT: cadastrar", a:"<b>INSERT INTO</b> = inserir em. <b>VALUES</b> = os valores, na ordem das colunas.", ex:"<code>INSERT INTO produtos (id, produto, preco) VALUES (9, 'Hub USB', 45);</code>", task:"Cadastre o departamento <b>Segurança</b>, id <b>5</b>, no andar <b>2</b>.", mut:"departamentos", solm:"INSERT INTO departamentos VALUES (5,'Segurança',2)", need:/^\s*insert/i, h:["Tabela departamentos, colunas id, nome e andar.","INSERT INTO tabela (c1, c2, c3) VALUES (v1, 'v2', v3);"]},
+ {t:"UPDATE: corrigir a falha", a:"<b>UPDATE</b> = atualizar, <b>SET</b> = definir. <b>Sem WHERE, muda a tabela inteira</b> — o erro mais caro de um banco. Antes, teste o WHERE com um SELECT.", ex:"<code>UPDATE produtos SET preco = 40 WHERE id = 9;</code>", task:"<b>Desative</b> (ativo = 0) somente a conta <b>fabio.dev</b>.", mut:"usuarios", solm:"UPDATE usuarios SET ativo=0 WHERE login='fabio.dev'", need:/^\s*update/i, h:["Mude a coluna ativo e filtre pelo login.","UPDATE tabela SET coluna = valor WHERE coluna = 'texto';"]},
+ {t:"DELETE: remover com cuidado", a:"<b>DELETE FROM</b> = apagar de. Sem WHERE apaga tudo. Faça backup antes.", ex:"<code>DELETE FROM produtos WHERE id = 9;</code>", task:"Remova só o computador <b>PC-VELHO</b> do inventário.", mut:"computadores", solm:"DELETE FROM computadores WHERE nome='PC-VELHO'", need:/^\s*delete/i, h:["Filtre pelo nome do computador.","DELETE FROM tabela WHERE coluna = 'texto';"]},
+ {t:"Desafio final: quem invadiu?", a:"Junte tudo. Houve um ataque de madrugada. Você já achou o IP com muitas falhas; agora descubra o que ele conseguiu.", ex:"Pense: qual IP? qual sucesso? qual tabela traduz o usuário?", task:"Mostre o <b>login</b> e a <b>data_hora</b> do(s) acesso(s) <b>bem-sucedido(s)</b> do IP atacante.", sol:"SELECT u.login, l.data_hora FROM logins l JOIN usuarios u ON u.id=l.usuario_id WHERE l.sucesso=1 AND l.ip='203.0.113.77'", h:["JOIN entre logins e usuarios, filtrando IP e sucesso.","SELECT u.…, l.… FROM … JOIN … ON … WHERE l.ip = '…' AND l.sucesso = 1;"]}
+];
+
+let SQLLIB = null, sqlDb = null, sqlSel = 0, sqlHint = 0, sqlOwn = false;
+const sqlDone = () => (S.sql = S.sql || []);
+const sqlFresh = () => { const d = new SQLLIB.Database(); d.run(SQLSEED()); return d; };
+function sqlLoad() {
+  return new Promise((ok, no) => {
+    if (SQLLIB) return ok();
+    const sc = document.createElement("script"); sc.src = "vendor/sql-asm.js";
+    sc.onload = () => window.initSqlJs().then(l => { SQLLIB = l; ok(); }, no);
+    sc.onerror = () => { sc.remove(); no(new Error("não carregou")); };
+    document.head.appendChild(sc);
+  });
+}
+function renderSqlHome() {
+  const w = $("#sqlWrap");
+  if (!w.firstChild) {
+    w.innerHTML = `<div><h2 style="margin:0 0 4px;font-family:var(--pixel);font-size:18px">Laboratório de SQL</h2>
+      <p class="note">Banco da empresa fictícia NovaTech. É SQLite de verdade, rodando no seu navegador. SQL = <i>Structured Query Language</i> (linguagem de consulta estruturada).</p></div>
+      <div class="exbar"><select id="sqlSel" class="chip" aria-label="Missão de SQL"></select><span id="sqlProg" class="note"></span></div>
+      <div class="ptm" id="sqlCard"></div>
+      <textarea id="sqlIn" spellcheck="false" aria-label="Comando SQL" placeholder="Escreva seu comando SQL aqui…  (Ctrl+Enter executa)"></textarea>
+      <div class="exbar"><button class="btn" id="sqlRun" type="button">▶ Executar</button><button class="btn gh" id="sqlTip" type="button">💡 Dica fixa</button><button class="btn gh" id="sqlReset" type="button">Restaurar banco</button><label class="btn gh" style="display:inline-flex;align-items:center;cursor:pointer">Abrir um .db meu<input type="file" id="sqlFile" accept=".db,.sqlite,.sqlite3" hidden></label></div>
+      <div id="sqlMsg" class="note" role="status"></div><div id="sqlOut"></div>`;
+    $("#sqlSel").addEventListener("change", e => { sqlSel = +e.target.value; sqlCard(); });
+    $("#sqlRun").addEventListener("click", sqlRun);
+    $("#sqlIn").addEventListener("keydown", e => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); sqlRun(); } });
+    $("#sqlTip").addEventListener("click", () => { const m = SQLM[sqlSel]; sqlHint = Math.min(sqlHint + 1, m.h.length); $("#sqlTips").innerHTML = m.h.slice(0, sqlHint).map((h, i) => `<div style="color:var(--warn);font-size:13px">Dica ${i + 1}: ${h}</div>`).join(""); });
+    $("#sqlReset").addEventListener("click", () => { if (!SQLLIB) return; sqlDb = sqlFresh(); sqlOwn = false; $("#sqlOut").innerHTML = ""; $("#sqlMsg").textContent = "Banco restaurado."; });
+    $("#sqlFile").addEventListener("change", e => { const f = e.target.files[0]; e.target.value = ""; if (!f || !SQLLIB) return; f.arrayBuffer().then(b => { try { const d = new SQLLIB.Database(new Uint8Array(b)); d.exec("SELECT name FROM sqlite_master"); sqlDb = d; sqlOwn = true; $("#sqlMsg").textContent = `Arquivo ${f.name} aberto (fica só no seu navegador). Comece com .tables. Para voltar às missões, clique em Restaurar banco.`; $("#sqlOut").innerHTML = ""; } catch (err) { $("#sqlMsg").textContent = "Esse arquivo não é um banco SQLite válido."; } }); });
+  }
+  const first = SQLM.findIndex((m, i) => !sqlDone()[i]); sqlSel = first < 0 ? 0 : first;
+  sqlCard();
+  if (!sqlDb) { $("#sqlMsg").textContent = "Carregando o banco…"; sqlLoad().then(() => { sqlDb = sqlFresh(); $("#sqlMsg").textContent = "Banco pronto."; }).catch(() => { $("#sqlMsg").textContent = "Não consegui carregar o banco. Recarregue a página."; }); }
+}
+function sqlCard(extra) {
+  const m = SQLM[sqlSel], d = sqlDone(); sqlHint = 0;
+  $("#sqlSel").innerHTML = SQLM.map((x, i) => `<option value="${i}">${d[i] ? "✓ " : ""}SQL ${String(i + 1).padStart(2, "0")} · ${x.t}</option>`).join("");
+  $("#sqlSel").value = sqlSel;
+  $("#sqlProg").textContent = `${d.filter(Boolean).length}/${SQLM.length} concluídas`;
+  $("#sqlCard").innerHTML = `<p style="margin:0 0 6px">${m.a}</p><p style="margin:0 0 6px;font-size:13px;color:var(--mut)"><b>Exemplo:</b> ${m.ex}</p><p style="margin:0"><b>${d[sqlSel] ? "✅" : "🎯"} Sua vez:</b> ${m.task}</p><div id="sqlTips"></div>${extra || ""}`;
+}
+function sqlTable(r) {
+  if (!r) return "";
+  return `<div style="overflow-x:auto"><table class="logt"><tr>${r.columns.map(c => `<th>${esc(c)}</th>`).join("")}</tr>${r.values.slice(0, 100).map(v => `<tr>${v.map(x => `<td>${x === null ? '<span style="color:var(--mut)">NULL</span>' : esc(x)}</td>`).join("")}</tr>`).join("")}</table></div><p class="note">${r.values.length} linha(s)${r.values.length > 100 ? " (mostrando 100)" : ""}</p>`;
+}
+function sqlSame(a, b, ord) {
+  if (!a || !b || a.values.length !== b.values.length || a.columns.length !== b.columns.length) return false;
+  const norm = r => { const x = r.values.map(v => JSON.stringify(v.map(String).sort())); return ord ? x : x.sort(); };
+  return JSON.stringify(norm(a)) === JSON.stringify(norm(b));
+}
+function sqlFinish() {
+  const d = sqlDone(); d[sqlSel] = true; save();
+  const last = sqlSel === SQLM.length - 1;
+  sqlCard(`<p class="ok" style="margin:8px 0 0">Missão concluída!${last ? "" : ' <button class="btn gh" type="button" id="sqlNext">Próxima missão →</button>'}</p>`);
+  const n = $("#sqlNext"); if (n) n.addEventListener("click", () => { sqlSel++; sqlCard(); $("#sqlIn").value = ""; $("#sqlOut").innerHTML = ""; $("#sqlMsg").textContent = ""; });
+}
+function sqlRun() {
+  if (!sqlDb) return;
+  const q = $("#sqlIn").value.trim(), msg = $("#sqlMsg"), out = $("#sqlOut"), m = SQLM[sqlSel];
+  if (!q) return;
+  const bare = q.replace(/--.*$/gm, "").replace(/\/\*[\s\S]*?\*\//g, "").trim();
+  msg.textContent = ""; out.innerHTML = "";
+  let mt;
+  const tables = () => sqlDb.exec("SELECT name AS tabela FROM sqlite_master WHERE type='table' ORDER BY name")[0];
+  if (/^(\.tables|show\s+tables)\s*;?$/i.test(bare)) { out.innerHTML = sqlTable(tables()) || "Sem tabelas."; if (m.meta === "tables" && !sqlOwn) sqlFinish(); return; }
+  if ((mt = bare.match(/^(?:\.schema|describe|desc)\s*([A-Za-z_]\w*)?\s*;?$/i))) {
+    const t = mt[1];
+    const names = t ? [t] : ((tables() || {values: []}).values.map(v => v[0]));
+    let html = "";
+    for (const n of names) { const r = sqlDb.exec(`PRAGMA table_info("${String(n).replace(/"/g, '""')}")`)[0]; if (r) html += `<p><b>${esc(n)}</b></p>` + sqlTable({columns: ["coluna", "tipo"], values: r.values.map(v => [v[1], v[2]])}); }
+    out.innerHTML = html || `Tabela não encontrada: ${esc(t || "")}`;
+    if (html && t && m.meta === "schema " + t.toLowerCase() && !sqlOwn) sqlFinish();
+    return;
+  }
+  let res;
+  try { res = sqlDb.exec(q); }
+  catch (e) {
+    const t = e.message;
+    const pt = /no such table: (.+)/.test(t) ? `Não existe a tabela “${RegExp.$1}”. Veja os nomes com .tables` : /no such column: (.+)/.test(t) ? `Não existe a coluna “${RegExp.$1}”. Veja com .schema NOME_DA_TABELA. Se é um texto, faltaram as aspas simples.` : /syntax error/.test(t) ? "Erro de sintaxe: confira a ordem (SELECT … FROM … WHERE …), as vírgulas e as aspas." : /incomplete input/.test(t) ? "Comando incompleto: faltou fechar aspas ou parênteses?" : "O banco recusou o comando.";
+    msg.innerHTML = `<span class="bad">${esc(pt)}</span><br><small>Mensagem original: ${esc(t)}</small>`; return;
+  }
+  const last = res[res.length - 1];
+  const changed = /^\s*(insert|update|delete)/i.test(bare) ? sqlDb.getRowsModified() : null;
+  out.innerHTML = last ? sqlTable(last) : "";
+  msg.textContent = changed !== null ? `${changed} linha(s) afetada(s).` : last ? "" : "Comando executado. A consulta não voltou nenhuma linha.";
+  if (sqlOwn || m.meta) return;
+  const why = s => { msg.innerHTML += `<br><span style="color:var(--warn)">Ainda não: ${s}</span>`; };
+  if (m.mut) {
+    if (!m.need.test(bare)) return;
+    const ref = sqlFresh(); ref.run(m.solm);
+    const dump = db => (db.exec(`SELECT * FROM ${m.mut} ORDER BY id`)[0] || {values: []}).values;
+    if (JSON.stringify(dump(sqlDb)) === JSON.stringify(dump(ref))) return sqlFinish();
+    return why(changed > 1 ? "você alterou várias linhas de uma vez (faltou um WHERE preciso?). Clique em Restaurar banco e tente de novo." : `a tabela ${m.mut} não ficou como o pedido. Confira os valores; se já mexeu nela antes, use Restaurar banco.`);
+  }
+  if (!/^\s*(select|with)/i.test(bare)) return;
+  const exp = sqlDb.exec(m.sol)[0];
+  if (!exp) return why("o banco foi alterado e a resposta ficou vazia. Clique em Restaurar banco.");
+  if (!last) return why("a consulta voltou vazia, confira o filtro.");
+  if (!/\bfrom\b/i.test(bare)) return why("consulte a tabela (FROM) em vez de escrever o valor direto.");
+  if (last.columns.length !== exp.columns.length) return why(`a tarefa pede ${exp.columns.length} coluna(s) e você trouxe ${last.columns.length}.`);
+  if (last.values.length !== exp.values.length) return why(`vieram ${last.values.length} linha(s), o esperado são ${exp.values.length}. Revise o filtro.`);
+  if (!sqlSame(last, exp, m.ord)) return why(m.ord ? "confira a ordem e as colunas pedidas." : "a quantidade bate, mas os dados não. Confira as colunas e a condição.");
+  if (m.need && !m.need.test(bare)) return why("o resultado bate, mas use o recurso que a missão ensina.");
+  sqlFinish();
+}
+/* ============ Criptografia, Engenharia Social e Fundamentos ============ */
+const msgCard = (de, assunto, corpo) => `<div style="border:1px dashed var(--line);border-radius:6px;padding:10px 12px;margin:8px 0;background:var(--bg)"><small style="color:var(--mut)">EXERCÍCIO · mensagem fictícia</small><br><b>De:</b> ${de}<br><b>Assunto:</b> ${assunto}<br><br>${corpo}</div>`;
+const SINAIS = {
+  dom:"Endereço do remetente ou do link não é o oficial", urg:"Pressa ou ameaça para você não pensar", sen:"Pede senha, código ou dados",
+  din:"Pede dinheiro ou pagamento", aut:"Usa autoridade ou parentesco para pressionar", cur:"Isca: curiosidade ou vantagem", fis:"Tenta entrar ou plantar algo fisicamente", seg:"Pede segredo ou que não confirme por outro canal"
+};
+
+const SKILLS = {
+ cripto: { n:"Criptografia", d:"Codificar, cifrar e gerar hash são coisas diferentes. Aqui você faz as três e aprende quando usar cada uma.", items:[
+  {t:"Base64 não é segredo", a:"<b>Encode</b> = codificar. Base64 só muda o formato dos dados; qualquer um desfaz, sem chave nenhuma.", ex:"<code>atob(\"b2k=\")</code> → devolve <code>oi</code>. atob = transforma Base64 de volta em texto.", task:"Descubra o texto por trás de <code>Y29kaWZpY2FyIG5hbyBlIGNyaXB0b2dyYWZhcg==</code>", tool:"b64", ans:["codificar nao e criptografar"], h:["Use a ferramenta no modo decodificar.","Cole o texto inteiro, com os == do final."]},
+  {t:"Cifra de César", a:"Uma das cifras mais antigas: cada letra anda um número fixo de posições no alfabeto. Esse número é a <b>chave</b>.", ex:"Chave 1: <code>abc</code> vira <code>bcd</code>. Para decifrar, ande para trás.", task:"A mensagem <code>dwdfdu shod pdguxjdgd</code> foi cifrada com chave <b>3</b>. Qual é o texto?", tool:"caesar", ans:["atacar pela madrugada"], h:["Decifrar é o caminho inverso de cifrar.","Na ferramenta, use o deslocamento -3."]},
+  {t:"Quebrar sem a chave", a:"César tem só 25 chaves possíveis. Testar todas é <b>força bruta</b>: por isso uma chave precisa ter muitas possibilidades.", ex:"Vá mudando o deslocamento até o texto fazer sentido em português.", task:"Decifre <code>l dpysl oz nzqcp pdel yz czolap</code> (chave desconhecida).", tool:"caesar", ans:["a senha do cofre esta no rodape"], h:["Teste os deslocamentos um por um.","A primeira letra sozinha em português costuma ser “a” ou “o”."]},
+  {t:"XOR com chave", a:"<b>XOR</b> = “ou exclusivo”. Aplica a chave bit a bit; aplicar de novo com a mesma chave desfaz. É peça das cifras modernas.", ex:"Os bytes cifrados aparecem em <b>hex</b> (base 16). A ferramenta repete a chave ao longo do texto.", task:"Decifre o hex <code>15061e16180d1f03</code> com a chave <b>sol</b>.", tool:"xor", ans:["firewall"], h:["A mesma operação cifra e decifra.","Cole o hex no primeiro campo e a chave no segundo."]},
+  {t:"Hash: só ida", a:"<b>Hash</b> é a impressão digital de um texto. Não existe “deshash”. SHA = Secure Hash Algorithm (algoritmo de hash seguro).", ex:"<code>sha256(\"a\")</code> sempre dá o mesmo resultado; mudar uma letra muda tudo.", task:"Quais são os <b>8 primeiros</b> caracteres do SHA-256 de <code>NovaTech</code> (com N e T maiúsculos)?", tool:"sha", ans:["596385fc"], h:["Gere o hash na ferramenta.","Copie só o começo, 8 caracteres."]},
+  {t:"Integridade", a:"Comparando hashes você descobre se um arquivo foi alterado, sem comparar o conteúdo letra por letra.", ex:"O fornecedor publica o hash do arquivo; você gera o hash do que baixou e compara.", task:"O hash original é <code>dde5eb019353aa235e1782863baa9380ba6d1f1ea8af102ea98bafb968c24a42</code>. Qual ordem é a original? <br>A) <code>pagar R$ 100 para Ana</code><br>B) <code>pagar R$ 900 para Ana</code>", tool:"sha", opts:["A","B"], ans:0, h:["Gere o hash das duas frases.","Compare o começo e o fim com o original."]},
+  {t:"Qual técnica usar?", a:"<b>Codificação</b>: formato. <b>Criptografia</b>: sigilo, com chave. <b>Hash</b>: verificação, sem volta.", ex:"Pergunte: preciso recuperar o original? Alguém não pode ler?", task:"Um sistema precisa guardar senhas. O melhor é:", opts:["Codificar em Base64","Cifrar e deixar a chave junto","Guardar um hash lento com salt (bcrypt, Argon2)","Guardar o SHA-256 puro"], ans:2, h:["O sistema nunca precisa ler a senha de volta.","Pense em tabelas prontas e em ataques rápidos."]},
+  {t:"Criptografia simétrica (AES)", a:"<b>Simétrica</b>: a mesma chave cifra e decifra. <b>AES</b> = Advanced Encryption Standard (padrão de cifragem avançado), usado em disco, Wi-Fi e HTTPS.", ex:"Se você errar a senha, o AES-GCM nem devolve lixo: ele avisa que falhou.", task:"Um colega mandou um texto cifrado e disse por telefone que a senha é <b>girassol</b>. Qual é a mensagem?", tool:"aes", ans:["o backup fica no servidor 40"], h:["O texto cifrado já está na ferramenta.","Digite a senha e clique em Decifrar."]},
+  {t:"Criptografia assimétrica", a:"Cada pessoa tem um par: <b>chave pública</b> (pode divulgar) e <b>chave privada</b> (só dela). O que uma fecha, a outra abre.", ex:"É a base do HTTPS e do SSH.", task:"Você quer mandar um segredo que <b>só a Maria</b> leia. Cifra com qual chave?", opts:["Sua chave privada","Chave pública da Maria","Chave privada da Maria","Sua chave pública"], ans:1, h:["Quem precisa abrir? Com qual chave só ela tem?","Você só tem acesso às chaves públicas dos outros."]},
+  {t:"RSA com números pequenos", a:"No <b>RSA</b> real os números têm centenas de dígitos. Decifrar é: mensagem = c<sup>d</sup> mod n. <b>mod</b> = resto da divisão.", ex:"<code>10 mod 3</code> = 1, porque 10 dividido por 3 sobra 1.", task:"Chave privada d = <b>7</b>, n = <b>33</b>. O número cifrado é <b>31</b>. Qual era a mensagem?", tool:"modpow", ans:["4"], h:["Use a calculadora: base, expoente e módulo.","A base é o número cifrado e o expoente é d."]},
+ ]},
+ social: { n:"Engenharia Social", d:"O ataque que mira a pessoa, não o computador. Treine reconhecer os golpes e reagir. Todas as mensagens são fictícias.", items:[
+  {t:"Senha vai expirar", a:"<b>Phishing</b> vem de “fishing” (pescar): uma mensagem falsa que tenta fisgar seus dados.", ex:"Antes de clicar: quem mandou? para onde o link vai? por que a pressa?", task: msgCard("Suporte NovaTech &lt;suporte@novatech-seguranca.example&gt;","URGENTE: sua conta será bloqueada em 1 hora","Sua senha expirou. Confirme sua senha atual em <u>http://novatech.login-conta.example</u> ou perderá o acesso.<br><small>(O domínio oficial da empresa é novatech.example)</small>"), golpe:true, sinais:["dom","urg","sen","aut"], why:"Domínio diferente do oficial, prazo curto e pedido da senha atual."},
+  {t:"Aviso do RH", a:"Nem tudo é golpe. Desconfiar de tudo também atrapalha: o certo é checar os sinais.", ex:"Procure pedido de dados, dinheiro, pressa, link estranho.", task: msgCard("RH &lt;rh@novatech.example&gt;","Calendário de férias de 2027","O calendário já está disponível na intranet, no mesmo lugar de sempre. Não precisa responder este e-mail.<br><small>(O domínio oficial é novatech.example)</small>"), golpe:false, why:"Domínio oficial, sem link, sem pedido de dados e sem pressa."},
+  {t:"Taxa de entrega", a:"<b>Smishing</b> = phishing por SMS.", ex:"Cobrança pequena serve para capturar o cartão.", task: msgCard("SMS de +55 11 9xxxx-0000","Encomenda retida","Sua encomenda está retida. Pague a taxa de R$ 4,90 HOJE em <u>http://entregas-rapidas.example/pg</u> ou ela será devolvida."), golpe:true, sinais:["urg","din","dom","sen"], why:"Valor baixo com prazo de hoje e link desconhecido para pagamento."},
+  {t:"“Mãe, troquei de número”", a:"O golpista se passa por um parente para pedir dinheiro.", ex:"Regra: confirme ligando para o número antigo.", task: msgCard("WhatsApp de número desconhecido","(sem assunto)","Oi mãe, troquei de número. Preciso pagar um boleto agora, faz um pix de R$ 850? Não dá pra ligar, meu microfone quebrou."), golpe:true, sinais:["din","urg","aut","seg","dom"], why:"Número novo, dinheiro com urgência, apelo de parentesco e desculpa para não confirmar."},
+  {t:"Ligação do “suporte”", a:"<b>Pretexting</b> = inventar um pretexto, uma história que justifique o pedido.", ex:"Suporte de verdade não precisa do seu código de verificação.", task: msgCard("Ligação telefônica","“Aqui é o suporte de TI”","“Detectamos um vírus na sua máquina. Me diz o código de 6 números que acabou de chegar no seu celular, rápido, antes que se espalhe.”"), golpe:true, sinais:["sen","urg","aut"], why:"Código de verificação é como senha: ninguém legítimo pede."},
+  {t:"Pendrive no estacionamento", a:"<b>Baiting</b> = isca. Um dispositivo largado para alguém plugar.", ex:"Entregue à TI sem conectar em lugar nenhum.", task: msgCard("Objeto encontrado","Pendrive com etiqueta “SALÁRIOS 2027”","Você encontra o pendrive no estacionamento da empresa."), golpe:true, sinais:["cur","fis"], why:"A etiqueta é feita para dar curiosidade. O dispositivo pode instalar programas ao ser conectado."},
+  {t:"Segura a porta?", a:"<b>Tailgating</b> = entrar colado em quem tem acesso.", ex:"Gentileza não substitui o crachá: leve a pessoa até a recepção.", task: msgCard("Na porta com crachá","Pessoa com as mãos cheias de caixas","“Esqueci o crachá, segura a porta pra mim? O diretor está me esperando.”"), golpe:true, sinais:["fis","aut","urg"], why:"Tenta passar pelo controle de acesso usando pressa e o nome de um chefe."},
+  {t:"Código que você pediu", a:"O contexto importa: você iniciou a ação?", ex:"Código que chega sem você pedir é sinal de alguém tentando entrar na conta.", task: msgCard("Banco Aurora (app fictício)","Seu código de acesso","Você acabou de tentar entrar no app e chegou: “Código 482913. Não compartilhe com ninguém.”"), golpe:false, why:"Foi você quem iniciou o acesso, não há link nem pedido de resposta. Só digite no próprio app."},
+  {t:"O diretor com pressa", a:"<b>BEC</b> = Business Email Compromise (fraude do e-mail corporativo): finge ser um chefe.", ex:"Pedido fora do normal se confirma por outro canal.", task: msgCard("Diretor &lt;diretor.novatech@correio-gratis.example&gt;","Preciso de um favor, sigilo","Estou em reunião. Compre 5 cartões-presente de R$ 200 e me mande os códigos. Não comente com ninguém."), golpe:true, sinais:["dom","din","aut","seg","urg"], why:"E-mail pessoal no lugar do corporativo, cartão-presente, segredo e pressa."},
+  {t:"QR code no poste", a:"<b>Quishing</b> = phishing por QR code.", ex:"Um adesivo colado por cima de outro é um alerta.", task: msgCard("Adesivo no estacionamento","“Pague o estacionamento aqui”","Um QR code colado por cima da placa leva a <u>http://pagar-vaga.example</u> pedindo os dados do cartão."), golpe:true, sinais:["dom","sen","din"], why:"QR adulterado levando a um site desconhecido que pede o cartão."},
+  {t:"Manutenção programada", a:"Aviso legítimo informa e não pede segredo.", ex:"Compare com o canal oficial se tiver dúvida.", task: msgCard("TI &lt;ti@novatech.example&gt;","Manutenção sábado, 8h às 10h","O sistema de arquivos ficará fora do ar. Salve seu trabalho na sexta. Dúvidas: ramal 204.<br><small>(O domínio oficial é novatech.example)</small>"), golpe:false, why:"Domínio oficial, não pede dados nem clique, e indica um canal conhecido."},
+  {t:"Cliquei. E agora?", a:"Errar acontece. Avisar rápido reduz muito o estrago.", ex:"Quem responde a incidentes prefere saber em 5 minutos, não em 5 dias.", task:"Você digitou sua senha num site falso. O que fazer primeiro?", opts:["Apagar o e-mail e não contar a ninguém","Esperar para ver se acontece algo","Trocar a senha pelo site oficial e avisar a TI na hora","Responder ao golpista reclamando"], ans:2, h:["A senha já vazou: o que a torna inútil?","Duas ações: uma na conta, outra avisando alguém."]},
+ ]},
+ base: { n:"Conceitos de Informática", d:"A base que sustenta o resto: como o computador guarda números, roda programas e conversa em rede.", items:[
+  {t:"Binário para decimal", a:"O computador usa <b>bits</b> (0 ou 1). Cada posição, da direita para a esquerda, vale 1, 2, 4, 8, 16…", ex:"<code>101</code> = 4 + 0 + 1 = <b>5</b>", task:"Quanto é <code>11001010</code> em decimal?", ans:["202"], h:["Escreva os valores 128 64 32 16 8 4 2 1 em cima dos bits.","Some apenas os valores onde há 1."]},
+  {t:"Decimal para binário", a:"Faça o caminho contrário: veja quais potências de 2 cabem no número.", ex:"<b>6</b> = 4 + 2 → <code>110</code>", task:"Escreva <b>45</b> em binário.", ans:["101101","00101101"], h:["Comece pela maior potência de 2 que cabe em 45.","Sobrou quanto depois do 32? Repita."]},
+  {t:"Hexadecimal", a:"<b>Hex</b> = base 16: 0–9 e depois A=10 … F=15. Aparece em endereços MAC, hashes e cores.", ex:"<code>1A</code> = 1×16 + 10 = <b>26</b>", task:"Quanto é <code>C0</code> em decimal? (é o 192 de um IP?)", ans:["192"], h:["C vale 12.","Primeiro dígito × 16 + segundo."]},
+  {t:"Byte e IP", a:"1 <b>byte</b> = 8 bits. Um IPv4 tem 4 bytes.", ex:"Com 1 bit há 2 valores; com 2 bits, 4.", task:"Qual é o <b>maior número</b> que cabe em cada parte de um IPv4?", ans:["255"], h:["Quantos valores 8 bits permitem?","A contagem começa em zero."]},
+  {t:"RAM e armazenamento", a:"<b>RAM</b> = memória de trabalho, rápida e temporária. <b>SSD/HD</b> = armazenamento permanente.", ex:"Perícia coleta a RAM antes de desligar a máquina.", task:"O que se perde ao desligar o PC?", opts:["O conteúdo do SSD","O conteúdo da RAM","O sistema operacional instalado","Os arquivos salvos"], ans:1, h:["Qual delas é temporária?","É a memória de trabalho."]},
+  {t:"Programa e processo", a:"Programa é o arquivo parado. <b>Processo</b> é o programa em execução, com um número: o <b>PID</b> (Process ID, identificação do processo).", ex:"Abrir o navegador duas vezes cria mais processos do mesmo programa.", task:"Um analista quer ver o que está <b>rodando agora</b>. Ele olha:", opts:["A lista de processos","A pasta Downloads","O papel de parede","O tamanho do disco"], ans:0, h:["Rodando = em execução.","Cada um tem um PID."]},
+  {t:"Sistema operacional", a:"O <b>SO</b> (Windows, Linux) administra memória, processos, arquivos e permissões, e faz a ponte com o hardware.", ex:"Sem o SO, cada programa teria de controlar o disco sozinho.", task:"Quem decide se um usuário pode ou não abrir um arquivo?", opts:["O monitor","O sistema operacional","O cabo de rede","O navegador"], ans:1, h:["É quem cuida das permissões.","Você mexeu nisso com chmod."]},
+  {t:"Cliente e servidor", a:"O <b>cliente</b> pede; o <b>servidor</b> responde. Cada serviço escuta numa <b>porta</b>.", ex:"SSH costuma usar a porta 22.", task:"Qual porta o <b>HTTPS</b> usa por padrão?", ans:["443"], h:["O HTTP sem o S usa a 80.","Começa com 4 e tem três dígitos."]},
+  {t:"Extensão disfarçada", a:"A <b>extensão</b> indica o tipo do arquivo. O Windows pode esconder a extensão, e golpistas aproveitam.", ex:"<code>foto.jpg.exe</code> parece foto, mas é programa.", task:"Qual destes é um <b>programa executável</b>?", opts:["relatorio.pdf","nota_fiscal.pdf.exe","foto.png","lista.txt"], ans:1, h:["Vale a última extensão.","exe = executável."]},
+  {t:"Menor privilégio", a:"Cada conta deve ter <b>só o acesso necessário</b>. Se for invadida, o estrago é menor.", ex:"Navegar na internet logado como administrador é arriscado.", task:"Um estagiário precisa só ler relatórios. Ele recebe:", opts:["Conta de administrador","Leitura apenas nos relatórios","A senha do chefe","Acesso a tudo, por praticidade"], ans:1, h:["O mínimo que resolve.","Ele precisa escrever ou apagar?"]},
+  {t:"Backup 3-2-1", a:"<b>3</b> cópias, em <b>2</b> mídias diferentes, <b>1</b> fora do local. É a defesa contra ransomware (sequestro de dados).", ex:"Cópia na mesma máquina não conta como proteção.", task:"Qual segue melhor a regra?", opts:["Duas pastas no mesmo HD","Original no PC, cópia em HD externo e cópia na nuvem","Só um pendrive","Três cópias no mesmo pendrive"], ans:1, h:["Conte cópias, mídias e locais.","Um incêndio no local não pode levar tudo."]},
+ ]}
+};
+
+const hintsOf = it => it.h || ["Pergunte: quem mandou, por qual canal, o que pede e com que pressa?", "Compare o domínio com o oficial e procure pedido de senha, dinheiro, segredo ou acesso."];
+const skDone = id => { S.sk = S.sk || {}; return (S.sk[id] = S.sk[id] || []); };
+const skNorm = s => String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ").trim().replace(/[.!]+$/, "");
+const AESCT = "FTlsR73nUGiZ+rvDHbnnjkCSPLUfnQy5o1dOPH7cQ78ETA7sauVE6+9Abv4=";
+async function aesDecrypt(pass) {
+  const e = new TextEncoder();
+  const km = await crypto.subtle.importKey("raw", e.encode(pass), "PBKDF2", false, ["deriveKey"]);
+  const k = await crypto.subtle.deriveKey({name: "PBKDF2", salt: e.encode("labciber-salt"), iterations: 100000, hash: "SHA-256"}, km, {name: "AES-GCM", length: 256}, false, ["decrypt"]);
+  return new TextDecoder().decode(await crypto.subtle.decrypt({name: "AES-GCM", iv: e.encode("labciber-iv1")}, k, Uint8Array.from(atob(AESCT), c => c.charCodeAt(0))));
+}
+const TOOLHTML = {
+  b64: `<input class="chip t1" placeholder="texto ou Base64"><button class="chip" data-op="dec">Decodificar</button><button class="chip" data-op="enc">Codificar</button>`,
+  caesar: `<input class="chip t1" placeholder="texto"><input class="chip t2" type="number" value="0" style="width:80px" aria-label="deslocamento"><button class="chip" data-op="go">Deslocar</button>`,
+  xor: `<input class="chip t1" placeholder="hex cifrado"><input class="chip t2" placeholder="chave" style="width:110px"><button class="chip" data-op="go">Aplicar XOR</button>`,
+  sha: `<input class="chip t1" placeholder="texto"><button class="chip" data-op="go">Gerar SHA-256</button>`,
+  aes: `<code style="word-break:break-all">${AESCT}</code><input class="chip t2" placeholder="senha"><button class="chip" data-op="go">Decifrar</button>`,
+  modpow: `<input class="chip t1" type="number" placeholder="base" style="width:90px"><input class="chip t2" type="number" placeholder="expoente" style="width:110px"><input class="chip t3" type="number" placeholder="módulo" style="width:100px"><button class="chip" data-op="go">Calcular</button>`
+};
+function runTool(kind, op, box) {
+  const v = c => (box.querySelector(c) || {}).value || "", out = box.querySelector("output");
+  const done = s => { out.textContent = s; };
+  try {
+    if (kind === "b64") done(op === "enc" ? btoa(String.fromCharCode(...new TextEncoder().encode(v(".t1")))) : new TextDecoder().decode(Uint8Array.from(atob(v(".t1").trim()), c => c.charCodeAt(0))));
+    else if (kind === "caesar") { const n = ((+v(".t2") % 26) + 26) % 26; done(v(".t1").replace(/[a-z]/gi, c => { const b = c <= "Z" ? 65 : 97; return String.fromCharCode((c.charCodeAt(0) - b + n) % 26 + b); })); }
+    else if (kind === "xor") { const h = v(".t1").replace(/\s/g, ""), k = v(".t2"); if (!k || !/^([0-9a-f]{2})+$/i.test(h)) return done("Preciso de um hex válido e de uma chave."); done(h.match(/../g).map((x, i) => String.fromCharCode(parseInt(x, 16) ^ k.charCodeAt(i % k.length))).join("")); }
+    else if (kind === "sha") done(sha256(v(".t1")));
+    else if (kind === "aes") { done("Decifrando…"); aesDecrypt(v(".t2")).then(done, () => done("Falhou: senha errada (ou navegador sem suporte).")); }
+    else if (kind === "modpow") { const b = +v(".t1"), e = +v(".t2"), m = +v(".t3"); if (!(m > 1 && e >= 0 && e <= 10000)) return done("Preencha base, expoente e módulo."); let r = 1; for (let i = 0; i < e; i++) r = (r * (b % m)) % m; done(String(r)); }
+  } catch (e) { done("Não consegui processar. Confira o que você colou."); }
+}
+function renderSkill(id) {
+  const sk = SKILLS[id], w = $("#v-" + id), d = skDone(id);
+  const first = sk.items.findIndex((x, i) => !d[i]);
+  w.innerHTML = `<div><h2 style="margin:0 0 4px;font-family:var(--pixel);font-size:18px">${sk.n}</h2><p class="note">${sk.d}</p><p class="note" data-prog>${d.filter(Boolean).length}/${sk.items.length} concluídos</p></div>` + sk.items.map((it, i) => {
+    let answer;
+    if (it.golpe !== undefined) answer = `<p><b>Sua análise:</b></p><div class="exbar"><button type="button" class="chip" data-g="1">É golpe</button><button type="button" class="chip" data-g="0">É legítima</button></div>${it.golpe !== undefined ? `<div data-signs hidden><p>Marque os sinais de alerta:</p><div class="exbar">${Object.entries(SINAIS).map(([k, t]) => `<button type="button" class="chip" data-s="${k}">${t}</button>`).join("")}</div></div>` : ""}<button type="button" class="btn" data-check style="margin-top:8px">Conferir</button>`;
+    else if (it.opts) answer = it.opts.map((o, j) => `<button type="button" class="exopt" data-o="${j}">${o}</button>`).join("");
+    else answer = `<div class="exbar"><input class="chip" data-ans placeholder="sua resposta" autocomplete="off" aria-label="Resposta"><button type="button" class="btn" data-check>Conferir</button></div>`;
+    return `<details class="lesson" data-i="${i}" ${i === first ? "open" : ""}><summary><span data-st>${d[i] ? "✅" : "▢"}</span> ${i + 1}. ${it.t}</summary><div class="lbody"><p>${it.a}</p><p style="color:var(--mut);font-size:13px"><b>Exemplo:</b> ${it.ex}</p><div><b>Sua vez:</b> ${it.task}</div>${it.tool ? `<div class="exbar" data-tool="${it.tool}" style="margin:10px 0">${TOOLHTML[it.tool]}<output style="flex-basis:100%;font-family:var(--mono);color:var(--ok);word-break:break-all"></output></div>` : ""}<div style="margin-top:8px">${answer}</div><p data-fb role="status"></p><button type="button" class="chip" data-hint>💡 Dica fixa</button><div data-tips style="color:var(--warn);font-size:13px"></div></div></details>`;
+  }).join("");
+}
+["cripto", "social", "base"].forEach(id => $("#v-" + id).addEventListener("click", e => {
+  const card = e.target.closest("details[data-i]"), b = e.target.closest("button"); if (!card || !b) return;
+  const i = +card.dataset.i, it = SKILLS[id].items[i], fb = card.querySelector("[data-fb]");
+  const win = why => { skDone(id)[i] = true; save(); card.querySelector("[data-st]").textContent = "✅"; fb.innerHTML = `<span class="ok">Correto!</span> ${why || ""}`; $("#v-" + id + " [data-prog]").textContent = `${skDone(id).filter(Boolean).length}/${SKILLS[id].items.length} concluídos`; };
+  const lose = why => { fb.innerHTML = `<span class="bad">Ainda não.</span> ${why}`; };
+  if (b.dataset.op) return runTool(b.closest("[data-tool]").dataset.tool, b.dataset.op, b.closest("[data-tool]"));
+  if (b.hasAttribute("data-hint")) { const t = card.querySelector("[data-tips]"), n = t.children.length, h = hintsOf(it); if (n < h.length) t.insertAdjacentHTML("beforeend", `<div>Dica ${n + 1}: ${h[n]}</div>`); return; }
+  if (b.dataset.g !== undefined) { card.querySelectorAll("[data-g]").forEach(x => x.classList.toggle("sel", x === b)); card.querySelector("[data-signs]").hidden = b.dataset.g !== "1"; return; }
+  if (b.dataset.s) return void b.classList.toggle("sel");
+  if (b.dataset.o !== undefined) { card.querySelectorAll("[data-o]").forEach(x => x.classList.toggle("sel", x === b)); return +b.dataset.o === it.ans ? win() : lose("Releia a explicação e tente outra opção."); }
+  if (b.hasAttribute("data-check")) {
+    if (it.golpe !== undefined) {
+      const g = card.querySelector("[data-g].sel"); if (!g) return lose("Primeiro diga se é golpe ou legítima.");
+      if ((g.dataset.g === "1") !== it.golpe) return lose("Olhe de novo: quem mandou, o que pede e com que pressa.");
+      if (!it.golpe) return win(it.why);
+      const sel = [...card.querySelectorAll("[data-s].sel")].map(x => x.dataset.s);
+      const certos = sel.filter(s => it.sinais.includes(s)).length, errados = sel.length - certos;
+      return certos >= Math.min(2, it.sinais.length) && errados === 0 ? win(it.why) : lose(errados ? `É golpe mesmo, mas ${errados} sinal(is) marcado(s) não aparece(m) nesta situação.` : "É golpe mesmo. Marque pelo menos 2 sinais que aparecem.");
+    }
+    const v = skNorm(card.querySelector("[data-ans]").value);
+    return it.ans.some(a => skNorm(a) === v) ? win() : lose(v ? "Confira e tente de novo." : "Escreva sua resposta.");
+  }
+}));
+$("#v-cripto").addEventListener("keydown", e => { if (e.key === "Enter" && e.target.matches("[data-ans]")) e.target.parentElement.querySelector("[data-check]").click(); });
+$("#v-base").addEventListener("keydown", e => { if (e.key === "Enter" && e.target.matches("[data-ans]")) e.target.parentElement.querySelector("[data-check]").click(); });
+
+/* ---------- mapa de competências ---------- */
+function compList() {
+  const mis = tab => { let t = 0, d = 0; Object.entries(MISSIONS).filter(([k, m]) => m.tab === tab).forEach(([k, m]) => { t += m.goals.length; d += (S.done[k] || []).filter(Boolean).length; }); return [d, t]; };
+  const sk = id => [skDone(id).filter(Boolean).length, SKILLS[id].items.length];
+  return [["base","Conceitos de informática",sk("base")],["py","Programação (Python)",mis("py")],["sql","Banco de dados (SQL)",[(S.sql || []).filter(Boolean).length, SQLM.length]],["sh","Linux",mis("sh")],["cripto","Criptografia",sk("cripto")],["social","Engenharia social",sk("social")]];
+}
+function renderComps() {
+  $("#comps").innerHTML = compList().map(([id, n, [d, t]]) => { const p = Math.round(d / t * 100); return `<button class="excard" type="button" data-app="${id}"><h3>${n}</h3><p>${d}/${t} concluídos · ${p}%</p><span class="bar2" style="display:block;margin-top:8px"><i style="width:${p}%"></i></span></button>`; }).join("");
+}
+$("#comps").addEventListener("click", e => { const b = e.target.closest("[data-app]"); if (b) setView(b.dataset.app); });
 
 setView("home");
 }
