@@ -3,9 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Lab Ciber</title>
+<title>OwlSight — Treino de Cibersegurança</title>
+<link rel="icon" type="image/png" href="img/owlsight-logo-128.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Silkscreen&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE: professor ao lado, curto e em português; ensina sem entregar a resposta.
    IDEA: a bancada de um analista — o console do PowerShell e o editor do VS Code lado a lado com um ajudante.
@@ -22,9 +23,11 @@ button,select,input,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .top{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:12px max(2vw,12px);border-bottom:1px solid var(--line);background:rgba(14,17,19,.92);position:relative;z-index:2}
-.logo{font:400 15px var(--pixel);letter-spacing:.06em;display:flex;align-items:center;gap:8px;color:var(--text);text-decoration:none}
-.logo i{width:9px;height:9px;background:var(--acc);display:inline-block;animation:blink 1.2s steps(2) infinite}
-@keyframes blink{50%{opacity:.2}}
+.logo{font:400 17px var(--pixel);display:flex;align-items:center;gap:10px;color:var(--text);text-decoration:none}
+.logo img{width:30px;height:30px;border-radius:50%;object-fit:cover;flex:none;box-shadow:0 0 0 2px var(--bg),0 0 0 3px var(--line)}
+.logo .wm{display:inline-flex;align-items:baseline;line-height:1}
+.logo .owl{font-weight:700;letter-spacing:.015em;color:var(--warn)}
+.logo .sight{font-weight:400;letter-spacing:.03em;color:var(--text);margin-left:.06em}
 .tabs{display:flex;gap:6px;margin-left:auto;flex-wrap:wrap}
 .tab{min-height:40px;padding:0 16px;border:1px solid var(--line);background:var(--surf);border-radius:4px;font:400 12px var(--pixel);letter-spacing:.04em;color:var(--mut)}
 .tab[aria-selected=true]{background:var(--acc);color:var(--bg);border-color:var(--acc)}
@@ -183,12 +186,11 @@ table.logt tr:hover td{background:#171c20}
 @media(max-width:900px){.hero{grid-template-columns:1fr}.stat{justify-content:flex-start}.apps,.tools{grid-template-columns:repeat(2,minmax(0,1fr))}.trail{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.apps,.tools,.trail{grid-template-columns:1fr}}
 @media(max-width:900px){main{grid-template-columns:1fr;height:auto}.view{min-height:70vh}.panel{grid-template-columns:1fr}.ins{border-left:0;border-top:1px solid #2b2b2b;min-height:80px}}
-@media(prefers-reduced-motion:reduce){.logo i{animation:none}}
 </style>
 </head>
 <body>
 <header class="top">
-  <a class="logo" href="#inicio" id="logoHome"><i></i>LAB CIBER</a>
+  <a class="logo" href="#inicio" id="logoHome"><img src="img/owlsight-logo-128.png" alt="OwlSight"><span class="wm"><span class="owl">Owl</span><span class="sight">Sight</span></span></a>
   <span style="color:var(--mut);font-size:13px" id="subt">Sua trilha de cibersegurança, do conceito ao profissional</span>
   <div class="tabs" role="tablist">
     <button class="tab" role="tab" id="tab-home" aria-selected="false" data-v="home">Início</button>
