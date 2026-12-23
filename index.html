@@ -2450,9 +2450,16 @@ function ptExec(line) {
   <b>airodump-ng</b> &lt;iface&gt;      escaneia/captura redes Wi-Fi no ar
   <b>aireplay-ng</b> --deauth ...  força a reconexão de um aparelho
   <b>aircrack-ng</b> -w ... -b ... quebra a senha de uma captura .cap
+  <b>reset-lab-wifi</b>         reinicia o estado do Wi-Fi (monitor, captura, missão)
   <b>whoami</b>, <b>clear</b></br>Tudo é simulado e para uso ético — só na sua própria rede/lab.`;
       break;
     case "ls": out = `alvos.txt  autorizacao.txt  captura.pcap  hashes.txt  rockyou.txt  wifiwords.txt`; break;
+    case "reset-lab-wifi": {
+      S.pt = {}; S.ptDone = S.ptDone || {}; S.ptDone[ptMid] = []; ptHintShown = {}; save();
+      renderPtMission();
+      out = `Ambiente do Wi-Fi reiniciado: modo monitor, captura e progresso da missão foram zerados.`;
+      break;
+    }
     case "whoami": out = `root`; break;
     case "clear": ptOutEl().innerHTML = ""; return;
     case "cat":
