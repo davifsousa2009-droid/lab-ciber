@@ -269,6 +269,10 @@ table.logt tr:hover td{background:#171c20}
     <div class="view redesv" id="v-base" hidden></div>
     <div class="view" id="v-pentest" hidden>
       <div id="ptMission"></div>
+      <div class="box" style="margin:0 0 10px">
+        <h2 style="font:700 12px var(--pixel);color:var(--mut);margin:0 0 6px">Tradução ao vivo <small style="font-weight:400">enquanto você digita</small></h2>
+        <div class="live" id="ptLive"></div>
+      </div>
       <div class="win">
         <div class="winbar"><span class="ico" style="background:#1a1a1a;color:#4ade80">#_</span><span>root@kali: ~</span><span class="sp"></span><span class="wb"><span>&mdash;</span><span>&#9744;</span><span>&#10005;</span></span></div>
         <div class="ps lx" id="pt"><pre id="ptOut"></pre><div class="line"><span class="pr" id="ptPrompt">root@kali:~#</span><input id="ptIn" autocomplete="off" spellcheck="false" aria-label="Terminal de pentest"></div></div>
@@ -2376,7 +2380,7 @@ As ferramentas aqui imitam as de verdade (dados fictícios, uso ético).
 Digite <b>help</b> para ver os comandos. Sugestão: comece com <b>ls</b> e <b>nmap 192.168.1.0/24</b>.
 
 `;
-function renderPentestHome() { ptOutEl().innerHTML = PT_BANNER; renderPtMission(); $("#ptIn").focus(); }
+function renderPentestHome() { ptOutEl().innerHTML = PT_BANNER; renderPtMission(); $("#ptIn").focus(); ptLive(""); }
 
 function ptNmap(arg) {
   const all = !arg || arg.includes("/") || arg.endsWith(".0") || arg === "192.168.1.0/24";
@@ -2428,6 +2432,47 @@ Assinado: [vizinho], morador ao lado.
 SEM um termo igual a este, assinado por quem é dono da rede, fazer
 isso em qualquer Wi-Fi é CRIME (invasão de dispositivo informático —
 Lei 12.737/2012), mesmo só por curiosidade ou para "testar".`;
+
+/* ============ dicionário de comandos do terminal de pentest (tradução) ============ */
+const PTINFO = {
+  "ls":{pt:"list = listar",d:"lista os arquivos que existem aqui"},
+  "cat":{pt:"concatenate = concatenar/exibir",d:"mostra o conteúdo de um arquivo"},
+  "whoami":{pt:"who am I = quem sou eu",d:"mostra o usuário atual do terminal"},
+  "clear":{pt:"clear = limpar",d:"limpa a tela do terminal"},
+  "nmap":{pt:"Network Mapper = mapeador de rede",d:"escaneia um IP ou faixa de IPs em busca de portas abertas"},
+  "hashcat":{pt:"hash + cat (ferramenta)",d:"quebra hashes testando senhas de uma lista (dicionário)"},
+  "john":{pt:"John the Ripper (nome da ferramenta)",d:"outra ferramenta clássica de quebra de hashes por dicionário"},
+  "hydra":{pt:"Hydra (nome da ferramenta)",d:"tenta adivinhar um login testando várias senhas (força bruta)"},
+  "tcpdump":{pt:"TCP = protocolo de rede · dump = despejar",d:"captura os pacotes que passam pela rede"},
+  "tshark":{pt:"terminal + Shark (variante do Wireshark)",d:"captura e mostra pacotes de rede, no terminal"},
+  "sha256sum":{pt:"SHA-256 = algoritmo de hash · sum = soma/checagem",d:"calcula o hash SHA-256 de um texto"},
+  "airmon-ng":{pt:"air = ar (Wi-Fi) · mon = monitor",d:"liga/verifica o modo monitor da placa de rede sem fio",p:{"start":"ativa o modo monitor na interface indicada","check":"lista processos do sistema que podem atrapalhar a captura"}},
+  "airodump-ng":{pt:"air = ar (Wi-Fi) · dump = despejar",d:"mostra o tráfego Wi-Fi captado no ar; sem filtro, lista todas as redes por perto",p:{"-c":"filtra só pelo canal informado","--bssid":"filtra só pelo endereço físico (MAC) do roteador alvo","-w":"nome do arquivo onde a captura será salva"}},
+  "aireplay-ng":{pt:"air = ar (Wi-Fi) · replay = reproduzir de novo",d:"reenvia pacotes para forçar algo na rede — aqui, uma desautenticação",p:{"--deauth":"quantos pacotes de desconexão forçada mandar","-a":"o BSSID (endereço) do roteador alvo"}},
+  "aircrack-ng":{pt:"air = ar (Wi-Fi) · crack = quebrar",d:"testa senhas de uma lista (wordlist) contra um handshake já capturado",p:{"-w":"arquivo da wordlist (lista de senhas candidatas)","-b":"o BSSID (endereço) do roteador alvo"}},
+  "reset-lab-wifi":{pt:"reset = reiniciar",d:"zera o estado do Wi-Fi (monitor, captura) e o progresso desta missão"},
+  "help":{pt:"help = ajuda",d:"mostra a lista de comandos disponíveis neste terminal"}
+};
+function ptChips(arr) { return `<div class="chips">${arr.map(([a, b]) => `<span class="chip"><code>${esc(a)}</code> ${esc(b)}</span>`).join("")}</div>`; }
+function ptLive(v) {
+  const box = $("#ptLive"); if (!box) return;
+  v = v === undefined ? ($("#ptIn") ? $("#ptIn").value : "") : v;
+  if (!v.trim()) { box.innerHTML = '<span style="color:var(--mut)">Comece a digitar um comando e eu traduzo cada parte.</span>'; return; }
+  const tk = v.trim().split(/\s+/); const name = tk[0].toLowerCase(), info = PTINFO[name]; const all = [];
+  if (info) {
+    all.push([tk[0], `${info.pt} → ${info.d}`]);
+    tk.slice(1).forEach(a => {
+      const k = a.toLowerCase();
+      if (info.p && info.p[k]) all.push([a, info.p[k]]);
+      else if (/^[0-9a-f]{2}(:[0-9a-f]{2}){5}$/i.test(a)) all.push([a, "um BSSID — o endereço físico (MAC) de um roteador"]);
+      else if (/mon$/i.test(a) && /^wlan/i.test(a)) all.push([a, "a interface de rede já em modo monitor"]);
+      else if (/^wlan/i.test(a)) all.push([a, "o nome da interface de rede sem fio"]);
+    });
+  } else {
+    all.push([tk[0], "comando desconhecido neste terminal (confira a grafia, ou digite 'help')"]);
+  }
+  box.innerHTML = ptChips(all);
+}
 
 function ptExec(line) {
   const cmd = line.trim();
@@ -2534,10 +2579,11 @@ function ptExec(line) {
 (function () {
   const ptIn = $("#ptIn");
   ptIn.addEventListener("keydown", e => {
-    if (e.key === "Enter") { const v = ptIn.value; ptIn.value = ""; ptExec(v); }
-    else if (e.key === "ArrowUp") { e.preventDefault(); if (!ptHist.length) return; ptHi = ptHi < 0 ? ptHist.length - 1 : Math.max(0, ptHi - 1); ptIn.value = ptHist[ptHi]; }
-    else if (e.key === "ArrowDown") { e.preventDefault(); if (ptHi < 0) return; ptHi++; if (ptHi >= ptHist.length) { ptHi = -1; ptIn.value = ""; } else ptIn.value = ptHist[ptHi]; }
+    if (e.key === "Enter") { const v = ptIn.value; ptIn.value = ""; ptExec(v); ptLive(""); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); if (!ptHist.length) return; ptHi = ptHi < 0 ? ptHist.length - 1 : Math.max(0, ptHi - 1); ptIn.value = ptHist[ptHi]; ptLive(ptIn.value); }
+    else if (e.key === "ArrowDown") { e.preventDefault(); if (ptHi < 0) return; ptHi++; if (ptHi >= ptHist.length) { ptHi = -1; ptIn.value = ""; } else ptIn.value = ptHist[ptHi]; ptLive(ptIn.value); }
   });
+  ptIn.addEventListener("input", () => ptLive(ptIn.value));
   $("#pt").addEventListener("click", () => { if (!getSelection().toString()) ptIn.focus(); });
 })();
 
