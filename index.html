@@ -230,6 +230,30 @@ table.logt tr:hover td{background:#171c20}
 .dianav button{background:var(--surf);border:1px solid var(--line);color:var(--text);font-size:13px;padding:8px 14px;border-radius:4px;cursor:pointer}
 .dianav button:hover:not(:disabled){border-color:var(--acc)}
 .dianav button:disabled{opacity:.35;cursor:default}
+/* ---------- assistente IA (Grok) ---------- */
+.gkSetup{max-width:520px;margin:40px auto;background:var(--surf);border:1px solid var(--line);border-radius:6px;padding:24px}
+.gkSetup h1{font:400 20px var(--pixel);margin:0 0 10px}
+.gkSetup p{color:var(--mut);font-size:14px;margin:0 0 14px}
+.gkSetup label{display:block;font-size:12px;color:var(--mut);margin:12px 0 4px}
+.gkSetup input,.gkSetup select{width:100%;background:var(--surf2);border:1px solid var(--line);color:var(--text);padding:8px 10px;border-radius:4px;font-size:14px;box-sizing:border-box}
+.gkSetup .warn{background:rgba(251,191,36,.08);border-left:3px solid var(--warn);padding:10px 12px;border-radius:4px;font-size:13px;color:var(--mut);margin-top:14px}
+.gkSetup button{margin-top:16px;background:var(--acc);color:#0b0d12;border:none;font:400 14px var(--pixel);padding:10px 18px;border-radius:4px;cursor:pointer}
+.gkWrap{display:flex;flex-direction:column;height:calc(100vh - 160px);max-height:780px}
+.gkTop{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+.gkTop h1{font:400 18px var(--pixel);margin:0}
+.gkTop .gkMeta{font-size:12px;color:var(--mut)}
+.gkTop button{background:none;border:1px solid var(--line);color:var(--mut);font-size:12px;padding:6px 10px;border-radius:3px;cursor:pointer}
+.gkTop button:hover{border-color:var(--acc);color:var(--acc)}
+.gkMsgs{flex:1;overflow-y:auto;border:1px solid var(--line);border-radius:6px;background:var(--surf);padding:14px;display:flex;flex-direction:column;gap:12px}
+.gkMsg{max-width:82%;padding:10px 13px;border-radius:6px;font-size:14px;line-height:1.5;white-space:pre-wrap}
+.gkMsg.user{align-self:flex-end;background:var(--acc);color:#0b0d12}
+.gkMsg.bot{align-self:flex-start;background:var(--surf2);border:1px solid var(--line)}
+.gkMsg.sys{align-self:center;color:var(--mut);font-size:12px;background:none}
+.gkMsg code{background:rgba(0,0,0,.25);padding:1px 5px;border-radius:3px;font-family:var(--mono,monospace)}
+.gkBar{display:flex;gap:8px;margin-top:10px}
+.gkBar textarea{flex:1;resize:none;background:var(--surf);border:1px solid var(--line);color:var(--text);padding:10px 12px;border-radius:4px;font-size:14px;font-family:inherit}
+.gkBar button{background:var(--acc);color:#0b0d12;border:none;font:400 13px var(--pixel);padding:0 18px;border-radius:4px;cursor:pointer}
+.gkBar button:disabled{opacity:.5;cursor:default}
 @media(max-width:900px){.hero{grid-template-columns:1fr}.stat{justify-content:flex-start}.apps,.tools{grid-template-columns:repeat(2,minmax(0,1fr))}.trail{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.apps,.tools,.trail{grid-template-columns:1fr}}
 @media(max-width:900px){main{grid-template-columns:1fr;height:auto}.view{min-height:70vh}.panel{grid-template-columns:1fr}.ins{border-left:0;border-top:1px solid #2b2b2b;min-height:80px}}
@@ -316,6 +340,7 @@ table.logt tr:hover td{background:#171c20}
     <div class="view redesv" id="v-base" hidden></div>
     <div class="view redesv" id="v-desafio30" hidden></div>
     <div class="view redesv" id="v-dia" hidden></div>
+    <div class="view redesv" id="v-assistente" hidden></div>
     <div class="view" id="v-pentest" hidden>
       <div id="ptMission"></div>
       <div class="box" style="margin:0 0 10px">
@@ -1478,7 +1503,8 @@ const APPS = [
   {id:"base", ic:"01", c:"#cbd5e1", n:"Conceitos de Informática", r:"Binário, hexadecimal, memória, processos, portas e permissões: a base de tudo."},
   {id:"prova", ic:"✓", c:"#f472b6", n:"Provas", r:"Teste seu conhecimento SEM nenhuma ajuda — múltipla escolha, com nota e correção no fim. É aqui que você descobre o que realmente sabe."},
   {id:"vb", ic:"▣", c:"#38bdf8", n:"Laboratório VirtualBox", r:"Guias para montar sua rede isolada com VMs leves e praticar ataque e defesa com segurança."},
-  {id:"desafio30", ic:"★", c:"#f87171", n:"Trilha Completa", r:"Uma trilha dia a dia, do básico ao forense computacional (rumo a Perito Criminal Federal), pra praticar na sua VM e no OwlSight — com as regras do jogo fixadas no topo."}
+  {id:"desafio30", ic:"★", c:"#f87171", n:"Trilha Completa", r:"Uma trilha dia a dia, do básico ao forense computacional (rumo a Perito Criminal Federal), pra praticar na sua VM e no OwlSight — com as regras do jogo fixadas no topo."},
+  {id:"assistente", ic:"◆", c:"#60a5fa", n:"Assistente IA (Grok)", r:"Chat com a API do Grok (xAI) pra tirar dúvida dos labs e da trilha. Você usa sua própria chave, que fica só no seu navegador."}
 ];
 const TRAIL = [["dez/2026 a jun/2027","1 · Fundamentos","PowerShell, Terminal Linux e redes. Saber o que é normal num sistema."],["jul a dez/2027","2 · Programação e web","Python, automação e como a web funciona por dentro."],["jan a jun/2028","3 · Segurança na prática","Ataques mais comuns, rastros que deixam, logs, pacotes e defesa."],["jul a dez/2028","4 · Lab e certificação","Laboratório no VirtualBox, metodologia profissional e certificação."]];
 const TOOLS = [["Nmap","Descobre quais aparelhos e portas estão ativos numa rede.","Fase 1 · só no seu lab"],["Wireshark","Captura e mostra cada pacote que passa pela rede.","Fase 1 e 3"],["Sysinternals","Kit da Microsoft (Process Explorer, Autoruns) para investigar o Windows a fundo.","Fase 1"],["Git e GitHub","Guardar versões do código e mostrar seu portfólio.","Fase 2"],["Burp Suite","Intercepta o tráfego entre navegador e site para testar aplicações web.","Fase 3 · só em labs"],["Kali Linux","Sistema Linux com centenas de ferramentas de teste de segurança.","Fase 4 · só no seu lab"],["Wazuh","SIEM gratuito: junta logs de várias máquinas e gera alertas.","Fase 3 e 4"],["Splunk","SIEM muito usado em empresas para buscar e correlacionar eventos.","Fase 3"],["VirtualBox","Cria computadores virtuais isolados para treinar sem riscos.","Fase 1 a 4"]];
@@ -1577,6 +1603,75 @@ function renderDia() {
   $("#diaPrev").addEventListener("click", () => { if (curDiaFlat > 0) { curDiaFlat--; renderDia(); window.scrollTo(0, 0); } });
   $("#diaNext").addEventListener("click", () => { if (curDiaFlat < D30FLAT.length - 1) { curDiaFlat++; renderDia(); window.scrollTo(0, 0); } });
 }
+/* ---------- assistente IA (Grok / xAI) ---------- */
+const GROK_SYS = "Você é o assistente de estudos do OwlSight, um laboratório de treino de cibersegurança. O usuário é um estudante (técnico em informática, foco em cibersegurança) estudando por conta própria numa VM Kali Linux. Ele prefere entender o raciocínio e montar os comandos sozinho em vez de receber tudo pronto — então, ao ajudar, priorize explicar o conceito e dar pistas/estrutura, e só dê o comando completo se ele pedir isso explicitamente. Responda em português. Nunca ajude em ataques reais contra alvos sem autorização, nem em evadir rastreamento para cometer crime.";
+function gkFmt(t) {
+  return esc(t).replace(/```([\s\S]*?)```/g, (_, c) => `<pre><code>${c.trim()}</code></pre>`).replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\n/g, "<br>");
+}
+function renderAssistente() {
+  S.grok = S.grok || { key: "", model: "grok-4-fast-reasoning", msgs: [] };
+  const g = S.grok;
+  if (!g.key) {
+    $("#v-assistente").innerHTML = `
+     <div class="gkSetup">
+      <h1>Assistente IA (Grok)</h1>
+      <p>Esse chat usa a API da xAI (Grok) direto do seu navegador. Você precisa da sua própria chave — crie uma em <b>console.x.ai</b> (seção API Keys).</p>
+      <label>Sua chave da API (xai-...)</label>
+      <input type="password" id="gkKeyIn" placeholder="xai-...">
+      <label>Modelo</label>
+      <input type="text" id="gkModelIn" value="${esc(g.model)}">
+      <div class="warn">Essa chave fica salva só no seu navegador (localStorage) e é enviada direto pra xAI a cada mensagem — nunca passa por mim nem por nenhum outro servidor. Não compartilhe este link com a chave salva, e não cole a chave de ninguém aqui.</div>
+      <button type="button" id="gkSave">Salvar e começar</button>
+     </div>`;
+    $("#gkSave").addEventListener("click", () => {
+      const k = $("#gkKeyIn").value.trim(), m = $("#gkModelIn").value.trim();
+      if (!k) return;
+      g.key = k; g.model = m || "grok-4-fast-reasoning"; save(); renderAssistente();
+    });
+    return;
+  }
+  $("#v-assistente").innerHTML = `
+   <div class="gkWrap">
+    <div class="gkTop"><h1>Assistente IA — ${esc(g.model)}</h1><div><span class="gkMeta">chave salva só neste navegador</span> <button type="button" id="gkClear">trocar/apagar chave</button> <button type="button" id="gkClearChat">limpar conversa</button></div></div>
+    <div class="gkMsgs" id="gkMsgs">${g.msgs.length ? g.msgs.map(m => `<div class="gkMsg ${m.role === "user" ? "user" : "bot"}">${gkFmt(m.content)}</div>`).join("") : `<div class="gkMsg sys">Pergunte sobre qualquer lab, missão ou dia da trilha. Ex: "o que é um salt no hash?" ou "me dá uma pista pro dia 17, sem me dar o comando pronto".</div>`}</div>
+    <div class="gkBar"><textarea id="gkIn" rows="2" placeholder="Escreva sua dúvida..."></textarea><button type="button" id="gkSend">Enviar</button></div>
+   </div>`;
+  const box = $("#gkMsgs");
+  box.scrollTop = box.scrollHeight;
+  $("#gkClear").addEventListener("click", () => { if (confirm("Apagar a chave salva?")) { g.key = ""; save(); renderAssistente(); } });
+  $("#gkClearChat").addEventListener("click", () => { g.msgs = []; save(); renderAssistente(); });
+  const input = $("#gkIn"), sendBtn = $("#gkSend");
+  const send = async () => {
+    const text = input.value.trim();
+    if (!text || sendBtn.disabled) return;
+    g.msgs.push({ role: "user", content: text }); save();
+    input.value = "";
+    sendBtn.disabled = true; sendBtn.textContent = "...";
+    box.insertAdjacentHTML("beforeend", `<div class="gkMsg user">${gkFmt(text)}</div><div class="gkMsg sys" id="gkWait">pensando...</div>`);
+    box.scrollTop = box.scrollHeight;
+    try {
+      const resp = await fetch("https://api.x.ai/v1/chat/completions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Authorization": `Bearer ${g.key}` },
+        body: JSON.stringify({ model: g.model, messages: [{ role: "system", content: GROK_SYS }, ...g.msgs.slice(-20)], temperature: 0.7 })
+      });
+      if (!resp.ok) {
+        const errText = await resp.text().catch(() => "");
+        throw new Error(`HTTP ${resp.status}${errText ? " — " + errText.slice(0, 200) : ""}`);
+      }
+      const data = await resp.json();
+      const reply = data.choices?.[0]?.message?.content || "(resposta vazia)";
+      g.msgs.push({ role: "assistant", content: reply }); save();
+    } catch (e) {
+      g.msgs.push({ role: "assistant", content: `⚠️ Erro ao falar com a API do Grok: ${e.message}. Confira se a chave está certa e se o nome do modelo existe.` }); save();
+    }
+    sendBtn.disabled = false; sendBtn.textContent = "Enviar";
+    renderAssistente();
+  };
+  sendBtn.addEventListener("click", send);
+  input.addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } });
+  input.focus();
+}
 function renderHome() {
   const tot = {}, dn = {};
   Object.entries(MISSIONS).forEach(([k, m]) => { tot[m.tab] = (tot[m.tab] || 0) + m.goals.length; dn[m.tab] = (dn[m.tab] || 0) + (S.done[k] || []).filter(Boolean).length; });
@@ -1603,11 +1698,12 @@ function setView(v) {
   document.querySelectorAll(".tab").forEach(t => t.setAttribute("aria-selected", t.dataset.v === v));
   document.querySelectorAll(".work > .view").forEach(x => x.hidden = x.id !== "v-" + v);
   document.body.classList.toggle("home", v === "home");
-  document.body.classList.toggle("exam", v === "sql" || v === "cripto" || v === "social" || v === "base" || v === "prova" || v === "redes" || v === "siem" || v === "crack" || v === "pentest" || v === "desafio30" || v === "dia");
+  document.body.classList.toggle("exam", v === "sql" || v === "cripto" || v === "social" || v === "base" || v === "prova" || v === "redes" || v === "siem" || v === "crack" || v === "pentest" || v === "desafio30" || v === "dia" || v === "assistente");
   if (v === "home") { renderHome(); window.scrollTo(0, 0); return; }
   if (v === "sql") { renderSqlHome(); window.scrollTo(0, 0); return; }
   if (v === "desafio30") { renderDesafio30(); window.scrollTo(0, 0); return; }
   if (v === "dia") { renderDia(); window.scrollTo(0, 0); return; }
+  if (v === "assistente") { renderAssistente(); window.scrollTo(0, 0); return; }
   if (v === "cripto" || v === "social" || v === "base") { renderSkill(v); window.scrollTo(0, 0); return; }
   if (v === "prova") { renderExamHome(); window.scrollTo(0, 0); return; }
   if (v === "redes") { renderRedesHome(); window.scrollTo(0, 0); return; }
