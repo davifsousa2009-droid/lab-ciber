@@ -183,6 +183,24 @@ table.logt tr:hover td{background:#171c20}
 .tool{background:var(--surf);border:1px solid var(--line);border-radius:4px;padding:14px;font-size:14px}
 .tool b{display:block;margin-bottom:4px}.tool span{color:var(--mut)}
 .tool em{font-style:normal;font-size:12px;color:var(--acc);display:block;margin-top:6px}
+/* ---------- desafio 30 dias ---------- */
+.d30head{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:18px}
+.d30head h1{font:400 clamp(22px,3.2vw,32px)/1.2 var(--pixel);margin:0 0 6px}
+.d30head p{color:var(--mut);margin:0;max-width:62ch}
+.d30bar{height:8px;background:var(--surf2);border-radius:4px;overflow:hidden;width:220px}
+.d30bar i{display:block;height:100%;background:var(--ok)}
+.d30rules{background:var(--surf);border:1px solid var(--line);border-left:3px solid var(--warn);border-radius:4px;padding:14px 16px;margin-bottom:20px;font-size:14px;color:var(--mut)}
+.d30rules b{color:var(--text)}
+.d30week{margin-bottom:22px}
+.d30week h2{font:400 13px var(--pixel);letter-spacing:.05em;color:var(--acc);margin:0 0 10px;display:flex;align-items:center;gap:10px}
+.d30week h2 span{font:400 12px "IBM Plex Sans",sans-serif;color:var(--mut);letter-spacing:0}
+.d30item{display:flex;gap:12px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:4px;background:var(--surf);margin-bottom:8px;cursor:pointer}
+.d30item:hover{border-color:var(--acc)}
+.d30item input{margin-top:3px;flex:none;width:16px;height:16px;accent-color:var(--ok)}
+.d30item b{display:block;font-size:14px}
+.d30item span{font-size:13px;color:var(--mut)}
+.d30item.done{opacity:.6}
+.d30item.done b{text-decoration:line-through;text-decoration-color:var(--ok)}
 @media(max-width:900px){.hero{grid-template-columns:1fr}.stat{justify-content:flex-start}.apps,.tools{grid-template-columns:repeat(2,minmax(0,1fr))}.trail{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.apps,.tools,.trail{grid-template-columns:1fr}}
 @media(max-width:900px){main{grid-template-columns:1fr;height:auto}.view{min-height:70vh}.panel{grid-template-columns:1fr}.ins{border-left:0;border-top:1px solid #2b2b2b;min-height:80px}}
@@ -267,6 +285,7 @@ table.logt tr:hover td{background:#171c20}
     <div class="view redesv" id="v-cripto" hidden></div>
     <div class="view redesv" id="v-social" hidden></div>
     <div class="view redesv" id="v-base" hidden></div>
+    <div class="view redesv" id="v-desafio30" hidden></div>
     <div class="view" id="v-pentest" hidden>
       <div id="ptMission"></div>
       <div class="box" style="margin:0 0 10px">
@@ -1428,16 +1447,71 @@ const APPS = [
   {id:"social", ic:"!", c:"#fb923c", n:"Engenharia Social", r:"Reconheça phishing, golpes por telefone e acesso físico, e saiba como reagir."},
   {id:"base", ic:"01", c:"#cbd5e1", n:"Conceitos de Informática", r:"Binário, hexadecimal, memória, processos, portas e permissões: a base de tudo."},
   {id:"prova", ic:"✓", c:"#f472b6", n:"Provas", r:"Teste seu conhecimento SEM nenhuma ajuda — múltipla escolha, com nota e correção no fim. É aqui que você descobre o que realmente sabe."},
-  {id:"vb", ic:"▣", c:"#38bdf8", n:"Laboratório VirtualBox", r:"Guias para montar sua rede isolada com VMs leves e praticar ataque e defesa com segurança."}
+  {id:"vb", ic:"▣", c:"#38bdf8", n:"Laboratório VirtualBox", r:"Guias para montar sua rede isolada com VMs leves e praticar ataque e defesa com segurança."},
+  {id:"desafio30", ic:"30", c:"#f87171", n:"Desafio de 30 dias", r:"Uma trilha dia a dia, do básico ao avançado, pra praticar na sua VM e no OwlSight — com um lembrete das regras antes de cada etapa."}
 ];
 const TRAIL = [["dez/2026 a jun/2027","1 · Fundamentos","PowerShell, Terminal Linux e redes. Saber o que é normal num sistema."],["jul a dez/2027","2 · Programação e web","Python, automação e como a web funciona por dentro."],["jan a jun/2028","3 · Segurança na prática","Ataques mais comuns, rastros que deixam, logs, pacotes e defesa."],["jul a dez/2028","4 · Lab e certificação","Laboratório no VirtualBox, metodologia profissional e certificação."]];
 const TOOLS = [["Nmap","Descobre quais aparelhos e portas estão ativos numa rede.","Fase 1 · só no seu lab"],["Wireshark","Captura e mostra cada pacote que passa pela rede.","Fase 1 e 3"],["Sysinternals","Kit da Microsoft (Process Explorer, Autoruns) para investigar o Windows a fundo.","Fase 1"],["Git e GitHub","Guardar versões do código e mostrar seu portfólio.","Fase 2"],["Burp Suite","Intercepta o tráfego entre navegador e site para testar aplicações web.","Fase 3 · só em labs"],["Kali Linux","Sistema Linux com centenas de ferramentas de teste de segurança.","Fase 4 · só no seu lab"],["Wazuh","SIEM gratuito: junta logs de várias máquinas e gera alertas.","Fase 3 e 4"],["Splunk","SIEM muito usado em empresas para buscar e correlacionar eventos.","Fase 3"],["VirtualBox","Cria computadores virtuais isolados para treinar sem riscos.","Fase 1 a 4"]];
+const D30RULES = "Só testar sistemas seus ou com autorização formal por escrito. Lei 12.737/2012 torna crime o acesso não autorizado a dispositivo informático — mesmo com boa intenção. Conteúdo que você julgar ilegal nunca se ataca por conta própria: se denuncia pelos canais certos (dia 30).";
+const D30 = [
+ {w:"Semana 1 — Fundamentos", r:[
+  {t:"Dia 1 — Linux básico", a:"Navegação, usuários e permissões. Missões de Linux do OwlSight."},
+  {t:"Dia 2 — Redes básicas", a:"IP, CIDR, DNS. Use ip a, ping e traceroute na sua VM."},
+  {t:"Dia 3 — Permissões a fundo", a:"chmod, chown e stat: dono x grupo x outros."},
+  {t:"Dia 4 — Scripting em Bash", a:"Variáveis, loops e condicionais."},
+  {t:"Dia 5 — PowerShell básico", a:"Missões de PowerShell do OwlSight."},
+  {t:"Dia 6 — Criptografia", a:"Hashing e cifra simples no laboratório de Criptografia."},
+  {t:"Dia 7 — Revisão", a:"Revise a semana e faça um simulado curto no Modo Prova."},
+ ]},
+ {w:"Semana 2 — Redes e Web", r:[
+  {t:"Dia 8 — nmap básico", a:"Scan de portas na sua própria VM/rede."},
+  {t:"Dia 9 — Serviços comuns", a:"HTTP, SSH, FTP e seus banners."},
+  {t:"Dia 10 — Fingerprinting web", a:"whatweb contra um site seu."},
+  {t:"Dia 11 — Enumeração de diretórios", a:"gobuster/dirb, só em alvo que é seu."},
+  {t:"Dia 12 — SQL Injection", a:"Conceitos no laboratório de SQL do OwlSight."},
+  {t:"Dia 13 — Cabeçalhos de segurança web", a:"HSTS, CSP, X-Frame-Options."},
+  {t:"Dia 14 — Revisão", a:"Revise a semana e faça um simulado."},
+ ]},
+ {w:"Semana 3 — Exploração e Pós-Exploração", r:[
+  {t:"Dia 15 — Hashes", a:"Tipos (MD5, SHA-256, bcrypt) e por que a diferença importa."},
+  {t:"Dia 16 — Cracking de hash", a:"hashcat/john numa wordlist pequena."},
+  {t:"Dia 17 — hydra", a:"Brute force de formulário web, entendendo cada flag."},
+  {t:"Dia 18 — Logs e SIEM", a:"Investigue logs na Central de Logs do OwlSight."},
+  {t:"Dia 19 — Escalonamento de privilégios", a:"Conceitos em Linux."},
+  {t:"Dia 20 — Engenharia social", a:"Reconheça phishing no laboratório do OwlSight."},
+  {t:"Dia 21 — Revisão", a:"Revise a semana e faça um simulado."},
+ ]},
+ {w:"Semana 4 — Avançado", r:[
+  {t:"Dia 22 — Pentest de Wi-Fi", a:"Missão do OwlSight (hardware real precisa de adaptador USB externo)."},
+  {t:"Dia 23 — Cadeia do ataque Wi-Fi", a:"Monitor → scan → captura → deauth → crack."},
+  {t:"Dia 24 — Alvo seguro extra", a:"Se der, configure uma segunda VM tipo Metasploitable2."},
+  {t:"Dia 25 — Red team vs blue team", a:"O papel de cada lado."},
+  {t:"Dia 26 — Relatórios de pentest", a:"Como documentar achados — separa amador de profissional."},
+  {t:"Dia 27 — IA em pentest", a:"Ferramenta tipo PentestGPT contra um alvo próprio de laboratório."},
+  {t:"Dia 28 — Simulado avançado", a:"Simulado completo do módulo avançado."},
+ ]},
+ {w:"Dias 29-30 — Privacidade e Denúncia Legal", r:[
+  {t:"Dia 29 — Rastreamento de IP e privacidade", a:"O que logs revelam, IP público x privado, por que só ordem judicial identifica com certeza. VPN e Tor pra privacidade pessoal (defensivo)."},
+  {t:"Dia 30 — Como denunciar", a:"SaferNet (denuncia.org.br), delegacia (inclusive online), e-mail de abuse do provedor. Nunca atacar por conta própria."},
+ ]},
+];
+const d30Done = () => { S.d30 = S.d30 || {}; return D30.reduce((n, wk) => n + wk.r.filter(d => S.d30[d.t]).length, 0); };
+function renderDesafio30() {
+  S.d30 = S.d30 || {};
+  const done = d30Done();
+  $("#v-desafio30").innerHTML = `
+   <div class="d30head"><div><h1>Desafio de 30 dias</h1><p>Do básico ao avançado, na sua VM e no OwlSight. Marque cada dia só depois de entender o porquê, não só copiar o comando.</p></div>
+   <div><span class="d30bar"><i style="width:${done / 30 * 100}%"></i></span><div style="text-align:right;color:var(--mut);font-size:13px;margin-top:4px">${done}/30 dias</div></div></div>
+   <div class="d30rules"><b>Regras do jogo:</b> ${esc(D30RULES)}</div>
+   ${D30.map(wk => `<div class="d30week"><h2>${esc(wk.w)}</h2>${wk.r.map(d => `<label class="d30item${S.d30[d.t] ? " done" : ""}"><input type="checkbox" data-d30="${esc(d.t)}" ${S.d30[d.t] ? "checked" : ""}><span><b>${esc(d.t)}</b><span>${esc(d.a)}</span></span></label>`).join("")}</div>`).join("")}`;
+  $("#v-desafio30").querySelectorAll("[data-d30]").forEach(cb => cb.addEventListener("change", () => { S.d30[cb.dataset.d30] = cb.checked; save(); renderDesafio30(); }));
+}
 function renderHome() {
   const tot = {}, dn = {};
   Object.entries(MISSIONS).forEach(([k, m]) => { tot[m.tab] = (tot[m.tab] || 0) + m.goals.length; dn[m.tab] = (dn[m.tab] || 0) + (S.done[k] || []).filter(Boolean).length; });
   $("#apps").innerHTML = APPS.map(a => { const on = !!$("#v-" + a.id); const t = tot[a.id] || 0, d = dn[a.id] || 0;
     const cp = ["sql","cripto","social","base"].includes(a.id) && compList().find(c => c[0] === a.id);
-    const ft = cp ? `<span class="selo on">Disponível</span><span class="bar2" title="${cp[2][0]}/${cp[2][1]}"><i style="width:${cp[2][0] / cp[2][1] * 100}%"></i></span>` : a.id === "prova" ? `<span class="selo on">Disponível</span><span style="font-size:12px;color:var(--mut)">${Object.keys(EXAMS).length} provas</span>` : a.id === "redes" ? `<span class="selo on">Disponível</span><span style="font-size:12px;color:var(--mut)">conceitos + desafio</span>` : a.id === "siem" ? `<span class="selo on">Disponível</span><span style="font-size:12px;color:var(--mut)">investigação real</span>` : a.id === "crack" ? `<span class="selo on">Disponível</span><span style="font-size:12px;color:var(--mut)">SHA-256 real</span>` : a.id === "pentest" ? `<span class="selo on">Disponível</span><span style="font-size:12px;color:var(--mut)">nmap · hashcat · tcpdump</span>` : on ? `<span class="selo on">Disponível</span><span class="bar2" title="${d}/${t} objetivos"><i style="width:${t ? d / t * 100 : 0}%"></i></span>` : '<span class="selo">Em construção</span>';
+    const ft = cp ? `<span class="selo on">Disponível</span><span class="bar2" title="${cp[2][0]}/${cp[2][1]}"><i style="width:${cp[2][0] / cp[2][1] * 100}%"></i></span>` : a.id === "prova" ? `<span class="selo on">Disponível</span><span style="font-size:12px;color:var(--mut)">${Object.keys(EXAMS).length} provas</span>` : a.id === "redes" ? `<span class="selo on">Disponível</span><span style="font-size:12px;color:var(--mut)">conceitos + desafio</span>` : a.id === "siem" ? `<span class="selo on">Disponível</span><span style="font-size:12px;color:var(--mut)">investigação real</span>` : a.id === "crack" ? `<span class="selo on">Disponível</span><span style="font-size:12px;color:var(--mut)">SHA-256 real</span>` : a.id === "pentest" ? `<span class="selo on">Disponível</span><span style="font-size:12px;color:var(--mut)">nmap · hashcat · tcpdump</span>` : a.id === "desafio30" ? `<span class="selo on">Disponível</span><span class="bar2" title="${d30Done()}/30 dias"><i style="width:${d30Done() / 30 * 100}%"></i></span>` : on ? `<span class="selo on">Disponível</span><span class="bar2" title="${d}/${t} objetivos"><i style="width:${t ? d / t * 100 : 0}%"></i></span>` : '<span class="selo">Em construção</span>';
     const icon = a.img ? `<span class="ic icimg" style="border-color:${a.c}55"><img src="${a.img}" alt="" loading="lazy"></span>` : `<span class="ic" style="color:${a.c};border-color:${a.c}55">${esc(a.ic)}</span>`;
     return `<button class="app" type="button" data-app="${a.id}" ${on ? "" : "disabled"}>${icon}<span class="nm">${esc(a.n)}</span><span class="re">${esc(a.r)}</span><span class="ft">${ft}</span></button>`; }).join("");
   renderComps();
@@ -1458,9 +1532,10 @@ function setView(v) {
   document.querySelectorAll(".tab").forEach(t => t.setAttribute("aria-selected", t.dataset.v === v));
   document.querySelectorAll(".work > .view").forEach(x => x.hidden = x.id !== "v-" + v);
   document.body.classList.toggle("home", v === "home");
-  document.body.classList.toggle("exam", v === "sql" || v === "cripto" || v === "social" || v === "base" || v === "prova" || v === "redes" || v === "siem" || v === "crack" || v === "pentest");
+  document.body.classList.toggle("exam", v === "sql" || v === "cripto" || v === "social" || v === "base" || v === "prova" || v === "redes" || v === "siem" || v === "crack" || v === "pentest" || v === "desafio30");
   if (v === "home") { renderHome(); window.scrollTo(0, 0); return; }
   if (v === "sql") { renderSqlHome(); window.scrollTo(0, 0); return; }
+  if (v === "desafio30") { renderDesafio30(); window.scrollTo(0, 0); return; }
   if (v === "cripto" || v === "social" || v === "base") { renderSkill(v); window.scrollTo(0, 0); return; }
   if (v === "prova") { renderExamHome(); window.scrollTo(0, 0); return; }
   if (v === "redes") { renderRedesHome(); window.scrollTo(0, 0); return; }
